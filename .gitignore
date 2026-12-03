@@ -112,6 +112,7 @@ cmake-build-*/
 # ---------- 本项目生成物 ----------
 deps/build.rsp
 deps/logic.rsp
+deps/uittest.rsp
 inventory.db
 officestock.db
 logs/
