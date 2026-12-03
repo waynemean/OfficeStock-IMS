@@ -1,0 +1,42 @@
+using System;
+using System.Windows.Forms;
+using InventoryManager.Common;
+using InventoryManager.Data;
+using InventoryManager.UI;
+
+namespace InventoryManager
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static void Main()
+        {
+            try
+            {
+                AppSettings.Initialize();
+                ThemeManager.Initialize();
+                AppLogger.Info("Application started. " + AppVersion.Display);
+                DatabaseInitializer.Initialize();
+                DbMigrator.Migrate();
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                while (true)
+                {
+                    using (LoginForm login = new LoginForm())
+                    {
+                        if (login.ShowDialog() != DialogResult.OK) break;
+                    }
+                    using (MainForm main = new MainForm())
+                    {
+                        main.ShowDialog();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error(ex);
+                MessageBox.Show("程序启动失败：" + ex.Message, "办公用品库存管理系统", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+}
