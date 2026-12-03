@@ -13,6 +13,7 @@ namespace InventoryManager.UI
         public MainForm()
         {
             InitializeComponent();
+            this.Icon = UiHelper.AppIcon();
             ThemeManager.ApplyTo(this);
             BuildNav();
             UiHelper.StyleButton(btnChangePassword, false);

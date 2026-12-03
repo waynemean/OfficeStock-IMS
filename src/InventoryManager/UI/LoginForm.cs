@@ -11,6 +11,7 @@ namespace InventoryManager.UI
         public LoginForm()
         {
             InitializeComponent();
+            this.Icon = UiHelper.AppIcon();
             UiHelper.StyleButton(btnLogin, true);
             UiHelper.StyleButton(btnCancel, false);
         }

@@ -40,7 +40,10 @@
 # 下载依赖（首次或依赖缺失时执行）
 .\scripts\download-deps.ps1
 
-# 编译并打包
+# 重新生成程序图标（可选，需 Python + Pillow；图标已随仓库提供）
+python .\scripts\make_icon.py
+
+# 编译并打包（自动嵌入 app.ico）
 .\scripts\build.ps1
 
 # 逻辑测试

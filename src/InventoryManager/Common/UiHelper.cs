@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
@@ -16,6 +17,18 @@ namespace InventoryManager.Common
         public static Color Warning { get { return ThemeManager.Current.Warning; } }
         public static Color Danger { get { return ThemeManager.Current.Danger; } }
         public static Color GridColorSafe { get { return ThemeManager.Current.GridLine; } }
+
+        private static Icon _appIcon;
+        /// <summary>从当前可执行文件提取图标，用于统一窗体标题栏图标。</summary>
+        public static Icon AppIcon()
+        {
+            if (_appIcon == null)
+            {
+                try { _appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+                catch { _appIcon = SystemIcons.Application; }
+            }
+            return _appIcon;
+        }
 
         public static void StyleGrid(DataGridView grid)
         {
