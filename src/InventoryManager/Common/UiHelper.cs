@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -19,18 +20,29 @@ namespace InventoryManager.Common
         public static Color GridColorSafe { get { return ThemeManager.Current.GridLine; } }
 
         private static Icon _appIcon;
-        /// <summary>从当前可执行文件提取图标，用于统一窗体标题栏图标。</summary>
+        /// <summary>加载嵌入的多尺寸程序图标（16/24/32/48/64/128/256），保证标题栏与任务栏显示一致。</summary>
         public static Icon AppIcon()
         {
             if (_appIcon == null)
             {
-                try { _appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
-                catch { _appIcon = SystemIcons.Application; }
+                try
+                {
+                    using (Stream stream = typeof(UiHelper).Assembly.GetManifestResourceStream("InventoryManager.app.ico"))
+                    {
+                        if (stream != null) _appIcon = new Icon(stream);
+                    }
+                }
+                catch { }
+                if (_appIcon == null)
+                {
+                    try { _appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+                    catch { _appIcon = SystemIcons.Application; }
+                }
             }
             return _appIcon;
         }
 
-        public static void StyleGrid(DataGridView grid)
+        public static void StyleGrid(DataGridView grid, bool readOnly = true)
         {
             ThemePalette t = ThemeManager.Current;
             grid.BackgroundColor = t.Surface;
@@ -39,7 +51,7 @@ namespace InventoryManager.Common
             grid.GridColor = t.GridLine;
             grid.RowHeadersVisible = false;
             grid.AllowUserToAddRows = false;
-            grid.ReadOnly = true;
+            grid.ReadOnly = readOnly;
             grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             grid.MultiSelect = false;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;

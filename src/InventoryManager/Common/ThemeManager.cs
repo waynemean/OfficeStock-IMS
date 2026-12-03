@@ -194,7 +194,8 @@ namespace InventoryManager.Common
             }
             else if (control is DataGridView)
             {
-                UiHelper.StyleGrid((DataGridView)control);
+                bool editable = tag == "editable";
+                UiHelper.StyleGrid((DataGridView)control, !editable);
             }
             else if (control is TabControl)
             {

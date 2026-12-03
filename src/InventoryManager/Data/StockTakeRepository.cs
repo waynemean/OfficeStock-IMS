@@ -100,7 +100,11 @@ namespace InventoryManager.Data
                 {
                     foreach (StockTakeItem item in items)
                     {
-                        double diff = item.ActualQty - item.SystemQty;
+                        object stored = DbHelper.ExecuteScalar(conn, tran,
+                            "SELECT SystemQty FROM StockTakeItems WHERE Id=@id AND TakeId=@tid",
+                            DbHelper.P("@id", item.Id), DbHelper.P("@tid", takeId));
+                        double systemQty = stored == null || stored == DBNull.Value ? 0 : Convert.ToDouble(stored);
+                        double diff = systemQty - item.ActualQty;
                         DbHelper.ExecuteNonQuery(conn, tran,
                             "UPDATE StockTakeItems SET ActualQty=@a,Difference=@d,Remark=@r WHERE Id=@id AND TakeId=@tid",
                             DbHelper.P("@a", item.ActualQty), DbHelper.P("@d", diff),

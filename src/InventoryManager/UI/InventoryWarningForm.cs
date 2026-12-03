@@ -20,6 +20,7 @@ namespace InventoryManager.UI
             ClientSize = new Size(900, 560);
             BuildUi();
             LoadData();
+            StockWarningSettings.ThresholdChanged += delegate { LoadData(); };
         }
 
         private void BuildUi()
@@ -29,7 +30,7 @@ namespace InventoryManager.UI
             lblSummary = new Label { Text = "预警商品：0 项", Location = new Point(20, 17), Size = new Size(240, 26),
                 ForeColor = UiHelper.Danger, Font = new Font("微软雅黑", 11, FontStyle.Bold) };
             bar.Controls.Add(lblSummary);
-            bar.Controls.Add(new Label { Text = "阈值在「商品档案」中维护", Location = new Point(400, 17), Size = new Size(300, 26), ForeColor = UiHelper.Secondary });
+            bar.Controls.Add(new Label { Text = "商品单独阈值优先，否则使用「设置 → 库存预警」中的全局阈值", Location = new Point(300, 17), Size = new Size(560, 26), ForeColor = UiHelper.Secondary });
 
             dgv = new DataGridView { Dock = DockStyle.Fill };
             UiHelper.StyleGrid(dgv);

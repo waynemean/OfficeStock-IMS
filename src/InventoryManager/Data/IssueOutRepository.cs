@@ -75,7 +75,8 @@ namespace InventoryManager.Data
         public static List<IssueOutItem> GetItems(int outId)
         {
             DataTable table = DbHelper.Query(
-                "SELECT i.Id,i.OutId,i.ProductId,p.Name AS ProductName,p.Unit,i.Quantity,i.UnitCost " +
+                "SELECT i.Id,i.OutId,i.ProductId,p.Code AS Code,p.Name AS ProductName,p.Spec AS Spec," +
+                "p.Unit,i.Quantity,i.UnitCost " +
                 "FROM IssueOutItems i JOIN Products p ON i.ProductId=p.Id WHERE i.OutId=@oid ORDER BY i.Id",
                 DbHelper.P("@oid", outId));
             List<IssueOutItem> list = new List<IssueOutItem>();
@@ -86,7 +87,9 @@ namespace InventoryManager.Data
                     Id = Convert.ToInt32(row["Id"]),
                     OutId = Convert.ToInt32(row["OutId"]),
                     ProductId = Convert.ToInt32(row["ProductId"]),
+                    Code = row["Code"] == DBNull.Value ? "" : row["Code"].ToString(),
                     ProductName = row["ProductName"].ToString(),
+                    Spec = row["Spec"] == DBNull.Value ? "" : row["Spec"].ToString(),
                     Unit = row["Unit"] == DBNull.Value ? "" : row["Unit"].ToString(),
                     Quantity = Convert.ToDouble(row["Quantity"]),
                     UnitCost = Convert.ToDouble(row["UnitCost"])

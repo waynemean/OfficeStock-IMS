@@ -1,6 +1,7 @@
 using System;
 using System.Data;
 using System.Data.SQLite;
+using InventoryManager.Common;
 
 namespace InventoryManager.Data
 {
@@ -25,31 +26,38 @@ namespace InventoryManager.Data
             return DbHelper.Query(sql, parameters);
         }
 
-        /// <summary>查询低库存商品：库存小于等于预警值，含未设置库存余额的商品。</summary>
+        /// <summary>查询低库存商品：商品单独预警值大于 0 时优先，否则使用全局阈值。</summary>
         public static DataTable GetLowStock()
         {
+            double global = StockWarningSettings.GlobalWarningStock;
+            string threshold = "(CASE WHEN p.WarningStock>0 THEN p.WarningStock ELSE @global END)";
             string sql =
                 "SELECT p.Id AS '序号',p.Code AS '商品编码',p.Name AS '商品名称',p.Spec AS '规格',p.Unit AS '单位'," +
-                "IFNULL(b.Quantity,0) AS '当前库存',p.WarningStock AS '预警值'," +
-                "CAST(p.WarningStock-IFNULL(b.Quantity,0) AS REAL) AS '缺口'," +
+                "IFNULL(b.Quantity,0) AS '当前库存'," + threshold + " AS '预警值'," +
+                "CAST(" + threshold + "-IFNULL(b.Quantity,0) AS REAL) AS '缺口'," +
                 "CASE WHEN IFNULL(b.Quantity,0)<=0 THEN '缺货' ELSE '偏低' END AS '状态' " +
                 "FROM Products p LEFT JOIN InventoryBalances b ON b.ProductId=p.Id " +
-                "WHERE p.Enabled=1 AND IFNULL(b.Quantity,0)<=p.WarningStock " +
+                "WHERE p.Enabled=1 AND IFNULL(b.Quantity,0)<=" + threshold + " " +
                 "ORDER BY 缺口 DESC,p.Code";
-            return DbHelper.Query(sql);
+            return DbHelper.Query(sql, DbHelper.P("@global", global));
         }
 
         public static int CountLowStock()
         {
+            double global = StockWarningSettings.GlobalWarningStock;
+            string threshold = "(CASE WHEN p.WarningStock>0 THEN p.WarningStock ELSE @global END)";
             object value = DbHelper.ExecuteScalar(
                 "SELECT COUNT(*) FROM Products p LEFT JOIN InventoryBalances b ON b.ProductId=p.Id " +
-                "WHERE p.Enabled=1 AND IFNULL(b.Quantity,0)<=p.WarningStock");
+                "WHERE p.Enabled=1 AND IFNULL(b.Quantity,0)<=" + threshold,
+                DbHelper.P("@global", global));
             return value == null ? 0 : Convert.ToInt32(value);
         }
 
         public static double GetWarningStock(int productId)
         {
-            object obj = DbHelper.ExecuteScalar("SELECT WarningStock FROM Products WHERE Id=@id", DbHelper.P("@id", productId));
+            object obj = DbHelper.ExecuteScalar(
+                "SELECT CASE WHEN WarningStock>0 THEN WarningStock ELSE @global END FROM Products WHERE Id=@id",
+                DbHelper.P("@id", productId), DbHelper.P("@global", StockWarningSettings.GlobalWarningStock));
             return obj == null || obj == DBNull.Value ? 0 : Convert.ToDouble(obj);
         }
 

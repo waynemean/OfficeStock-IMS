@@ -46,7 +46,10 @@ $rsp = Join-Path $root 'deps\build.rsp'
 $lines = New-Object System.Collections.Generic.List[string]
 $lines.Add('/target:winexe'); $lines.Add('/optimize+'); $lines.Add('/nologo')
 $iconPath = Join-Path $src 'app.ico'
-if (Test-Path $iconPath) { $lines.Add('/win32icon:' + $iconPath) }
+if (Test-Path $iconPath) {
+    $lines.Add('/win32icon:' + $iconPath)
+    $lines.Add('/resource:' + $iconPath + ',InventoryManager.app.ico')
+}
 $lines.Add('/out:' + (Join-Path $outDir 'InventoryManager.exe'))
 foreach ($r in $refs) { $lines.Add('/r:' + $r) }
 Get-ChildItem -Path $src -Recurse -Filter '*.cs' | ForEach-Object { $lines.Add($_.FullName) }

@@ -211,7 +211,7 @@ namespace InventoryManager.UI
             ClientSize = new Size(400, 420);
             BackColor = UiHelper.Surface;
 
-            string[] labels = { "商品编码 *", "商品名称 *", "规格", "单位", "分类", "成本价", "售价", "预警值" };
+            string[] labels = { "商品编码 *", "商品名称 *", "规格", "单位", "分类", "成本价", "售价", "单独预警值" };
             TextBox[] inputs = new TextBox[8];
             for (int i = 0; i < labels.Length; i++)
             {
@@ -226,6 +226,7 @@ namespace InventoryManager.UI
                 Controls.Add(label);
                 Controls.Add(inputs[i]);
             }
+            Controls.Add(new Label { Text = "0 或留空表示使用设置中的全局预警阈值", Location = new Point(24, 340), Size = new Size(350, 26), ForeColor = UiHelper.Secondary });
             txtCode = inputs[0]; txtName = inputs[1]; txtSpec = inputs[2]; txtUnit = inputs[3]; txtCategory = inputs[4];
             txtCost = inputs[5]; txtPrice = inputs[6]; txtWarning = inputs[7];
             txtCode.Text = product.Code; txtName.Text = product.Name; txtSpec.Text = product.Spec;

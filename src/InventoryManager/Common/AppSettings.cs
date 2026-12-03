@@ -37,6 +37,7 @@ namespace InventoryManager.Common
             EnsureDir(ExportDir);
             EnsureDir(BackupDir);
             EnsureDir(ConfigDir);
+            StockWarningSettings.Initialize();
         }
 
         private static void EnsureDir(string path)

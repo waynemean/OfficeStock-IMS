@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
+using System.Drawing.Printing;
 using System.Windows.Forms;
 using InventoryManager.Common;
 using InventoryManager.Data;
@@ -57,7 +58,7 @@ namespace InventoryManager.UI
             btnAdd.Click += delegate { OnAddItem(); };
             form.Controls.Add(btnAdd);
 
-            form.Controls.Add(new Label { Text = "领用人 *", Location = new Point(18, 58), Size = new Size(70, 26), ForeColor = UiHelper.TextMain });
+            form.Controls.Add(new Label { Text = "领用人", Location = new Point(18, 58), Size = new Size(70, 26), ForeColor = UiHelper.TextMain });
             cboReceiver = new ComboBox { Location = new Point(92, 54), Size = new Size(180, 28), DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", ValueMember = "Id" };
             form.Controls.Add(cboReceiver);
 
@@ -67,6 +68,11 @@ namespace InventoryManager.UI
 
             lblBalance = new Label { Text = "当前库存：--", Location = new Point(18, 98), Size = new Size(300, 26), ForeColor = UiHelper.Primary, Font = new Font("微软雅黑", 10, FontStyle.Bold) };
             form.Controls.Add(lblBalance);
+
+            Button btnPrint = new Button { Text = "打印", Location = new Point(626, 92), Size = new Size(120, 34) };
+            UiHelper.StyleButton(btnPrint, true);
+            btnPrint.Click += delegate { OnPrint(); };
+            form.Controls.Add(btnPrint);
 
             Button btnSubmit = new Button { Text = "保存领用单", Location = new Point(756, 92), Size = new Size(120, 34) };
             UiHelper.StyleButton(btnSubmit, true);
@@ -125,7 +131,23 @@ namespace InventoryManager.UI
 
         private void LoadReceivers()
         {
-            cboReceiver.DataSource = PersonRepository.GetAll(true);
+            List<Person> people = PersonRepository.GetAll(true);
+            people.Insert(0, new Person { Id = 0, Name = "（不填写）" });
+            cboReceiver.DataSource = people;
+            cboReceiver.DisplayMember = "Name";
+            cboReceiver.ValueMember = "Id";
+            cboReceiver.SelectedIndex = 0;
+        }
+
+        private int SelectedReceiverId()
+        {
+            return cboReceiver.SelectedValue == null ? 0 : Convert.ToInt32(cboReceiver.SelectedValue);
+        }
+
+        private string SelectedReceiverName()
+        {
+            int id = SelectedReceiverId();
+            return id > 0 ? PersonRepository.GetName(id) : "";
         }
 
         private void LoadHistory()
@@ -181,7 +203,6 @@ namespace InventoryManager.UI
         private void OnSubmit()
         {
             if (cboDepartment.SelectedValue == null) { UiHelper.ShowError("请选择领用部门。"); return; }
-            if (cboReceiver.SelectedValue == null) { UiHelper.ShowError("请选择领用人，如人员档案为空请先到「人员档案」添加。"); return; }
             if (_itemTable.Rows.Count == 0) { UiHelper.ShowError("请至少添加一条领用明细。"); return; }
             int deptId = Convert.ToInt32(cboDepartment.SelectedValue);
             List<IssueOutItem> items = new List<IssueOutItem>();
@@ -195,9 +216,9 @@ namespace InventoryManager.UI
             }
             try
             {
-                int receiverId = Convert.ToInt32(cboReceiver.SelectedValue);
-                string receiverName = PersonRepository.GetName(receiverId);
-                int id = IssueOutService.Create(deptId, items, receiverId, receiverName, txtRemark.Text);
+                int receiverId = SelectedReceiverId();
+                string receiverName = SelectedReceiverName();
+                IssueOutService.Create(deptId, items, receiverId, receiverName, txtRemark.Text);
                 UiHelper.ShowInfo("领用单保存成功，库存已扣减。");
                 _itemTable.Rows.Clear();
                 txtRemark.Text = "";
@@ -206,6 +227,82 @@ namespace InventoryManager.UI
                 LoadHistory();
             }
             catch (Exception ex) { UiHelper.ShowError(ex.Message); }
+        }
+
+        private void OnPrint()
+        {
+            IssueOutPrintData data = _itemTable.Rows.Count > 0
+                ? CurrentPrintData() : SelectedHistoryPrintData();
+            if (data == null)
+            {
+                UiHelper.ShowError("请先添加领用明细，或在下方选择一条历史领用单。");
+                return;
+            }
+
+            IssueOutPrintDocument document = new IssueOutPrintDocument(data);
+            using (PrintPreviewDialog preview = new PrintPreviewDialog())
+            {
+                preview.Document = document;
+                preview.Text = "领用明细打印预览";
+                preview.WindowState = FormWindowState.Maximized;
+                preview.ShowDialog(this);
+            }
+        }
+
+        private IssueOutPrintData CurrentPrintData()
+        {
+            IssueOutPrintData data = new IssueOutPrintData
+            {
+                DepartmentName = cboDepartment.Text,
+                Receiver = SelectedReceiverName(),
+                Operator = AuthService.CurrentUserName,
+                CreatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                Remark = txtRemark.Text
+            };
+            foreach (DataRow row in _itemTable.Rows)
+            {
+                data.Items.Add(new IssueOutPrintRow
+                {
+                    Code = row["商品编码"].ToString(),
+                    ProductName = row["商品名称"].ToString(),
+                    Spec = row["规格"].ToString(),
+                    Unit = row["单位"].ToString(),
+                    Quantity = Convert.ToDouble(row["数量"])
+                });
+            }
+            return data;
+        }
+
+        private IssueOutPrintData SelectedHistoryPrintData()
+        {
+            if (dgvHistory.CurrentRow == null || dgvHistory.CurrentRow.Index < 0) return null;
+            DataTable history = dgvHistory.DataSource as DataTable;
+            if (history == null || dgvHistory.CurrentRow.Index >= history.Rows.Count) return null;
+
+            int id = Convert.ToInt32(history.Rows[dgvHistory.CurrentRow.Index]["序号"]);
+            IssueOut doc = IssueOutService.Get(id);
+            if (doc == null) return null;
+            IssueOutPrintData data = new IssueOutPrintData
+            {
+                OutNo = doc.OutNo,
+                DepartmentName = doc.DepartmentName,
+                Receiver = doc.Receiver,
+                Operator = doc.Operator,
+                CreatedAt = doc.CreatedAt,
+                Remark = doc.Remark
+            };
+            foreach (IssueOutItem item in doc.Items)
+            {
+                data.Items.Add(new IssueOutPrintRow
+                {
+                    Code = item.Code,
+                    ProductName = item.ProductName,
+                    Spec = item.Spec,
+                    Unit = item.Unit,
+                    Quantity = item.Quantity
+                });
+            }
+            return data;
         }
 
         private void OnViewDetail()

@@ -10,6 +10,7 @@ namespace InventoryManager.UI
     public partial class SettingsForm : Form
     {
         private ComboBox cboTheme;
+        private NumericUpDown numGlobalWarning;
         private Label lblVersion, lblPaths, lblBackupStatus;
         private ListBox lstBackups;
 
@@ -17,7 +18,7 @@ namespace InventoryManager.UI
         {
             Text = "设置";
             BackColor = UiHelper.Background;
-            ClientSize = new Size(760, 660);
+            ClientSize = new Size(760, 760);
             BuildUi();
             RefreshBackups();
         }
@@ -47,6 +48,28 @@ namespace InventoryManager.UI
             UiHelper.StyleButton(help, false);
             help.Click += delegate { new HelpForm().ShowDialog(this); };
             card.Controls.Add(help);
+
+            Panel warning = new Panel { Dock = DockStyle.Top, Height = 140, BackColor = UiHelper.Surface, Tag = "card", Padding = new Padding(20) };
+            warning.Controls.Add(new Label { Text = "库存预警", Location = new Point(20, 12), Size = new Size(260, 28),
+                Font = new Font("微软雅黑", 14, FontStyle.Bold), ForeColor = UiHelper.Primary });
+            warning.Controls.Add(new Label { Text = "全局预警阈值", Location = new Point(20, 50), Size = new Size(110, 26), ForeColor = UiHelper.TextMain });
+            numGlobalWarning = new NumericUpDown
+            {
+                Location = new Point(130, 46), Size = new Size(140, 30),
+                Minimum = 0, Maximum = 999999, DecimalPlaces = 2
+            };
+            numGlobalWarning.Value = Math.Min(numGlobalWarning.Maximum,
+                Math.Max(numGlobalWarning.Minimum, (decimal)StockWarningSettings.GlobalWarningStock));
+            warning.Controls.Add(numGlobalWarning);
+            Button btnSaveWarning = new Button { Text = "保存阈值", Location = new Point(630, 44), Size = new Size(100, 34) };
+            UiHelper.StyleButton(btnSaveWarning, true);
+            btnSaveWarning.Click += delegate { OnSaveWarning(); };
+            warning.Controls.Add(btnSaveWarning);
+            warning.Controls.Add(new Label
+            {
+                Text = "0 表示仅在库存为 0 时预警。商品档案中设置了单独预警值的商品优先使用自己的阈值；否则使用此全局阈值。",
+                Location = new Point(20, 84), Size = new Size(700, 26), ForeColor = UiHelper.Secondary
+            });
 
             Panel backup = new Panel { Dock = DockStyle.Top, Height = 250, BackColor = UiHelper.Surface, Tag = "card", Padding = new Padding(20) };
             backup.Controls.Add(new Label { Text = "数据备份与恢复", Location = new Point(20, 12), Size = new Size(260, 28),
@@ -113,7 +136,17 @@ namespace InventoryManager.UI
                 "保留已修改的密码、已导入的测试数据、业务数据和导出文件，无需重复操作。";
             info.Controls.Add(lblVersion); info.Controls.Add(lblPaths);
 
-            Controls.Add(info); Controls.Add(backup); Controls.Add(card);
+            Controls.Add(info); Controls.Add(backup); Controls.Add(warning); Controls.Add(card);
+        }
+
+        private void OnSaveWarning()
+        {
+            try
+            {
+                StockWarningSettings.SetGlobalWarningStock((double)numGlobalWarning.Value);
+                UiHelper.ShowInfo("全局预警阈值已保存，首页与库存预警页已刷新。");
+            }
+            catch (Exception ex) { UiHelper.ShowError(ex.Message); }
         }
 
         private void RefreshBackups()

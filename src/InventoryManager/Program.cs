@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using InventoryManager.Common;
@@ -10,6 +11,10 @@ namespace InventoryManager
 {
     internal static class Program
     {
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SetCurrentProcessExplicitAppUserModelID(
+            [MarshalAs(UnmanagedType.LPWStr)] string appId);
+
         [STAThread]
         private static void Main()
         {
@@ -21,6 +26,7 @@ namespace InventoryManager
                 Thread.CurrentThread.CurrentUICulture = culture;
                 CultureInfo.DefaultThreadCurrentCulture = culture;
                 CultureInfo.DefaultThreadCurrentUICulture = culture;
+                try { SetCurrentProcessExplicitAppUserModelID("OfficeStock.IMS.InventoryManager"); } catch { }
 
                 AppSettings.Initialize();
                 ThemeManager.Initialize();

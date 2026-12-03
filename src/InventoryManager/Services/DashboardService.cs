@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using InventoryManager.Common;
 using InventoryManager.Data;
 using InventoryManager.Models;
 
@@ -39,9 +40,11 @@ namespace InventoryManager.Services
                 "(SELECT COUNT(*) FROM Products WHERE Enabled=1) AS 商品种类," +
                 "(SELECT COALESCE(SUM(Quantity),0) FROM InventoryBalances) AS 库存总量," +
                 "(SELECT COUNT(*) FROM Products p LEFT JOIN InventoryBalances b ON b.ProductId=p.Id " +
-                " WHERE p.Enabled=1 AND IFNULL(b.Quantity,0)<=p.WarningStock) AS 低库存种类," +
+                " WHERE p.Enabled=1 AND IFNULL(b.Quantity,0)<=" +
+                " (CASE WHEN p.WarningStock>0 THEN p.WarningStock ELSE @global END)) AS 低库存种类," +
                 "(SELECT COUNT(*) FROM Departments WHERE Enabled=1) AS 部门数量";
-            return DbHelper.Query(sql, DbHelper.P("@t", today), DbHelper.P("@m", month + " 00:00:00"));
+            return DbHelper.Query(sql, DbHelper.P("@t", today), DbHelper.P("@m", month + " 00:00:00"),
+                DbHelper.P("@global", StockWarningSettings.GlobalWarningStock));
         }
 
         public static List<MenuShortcut> GetShortcuts()

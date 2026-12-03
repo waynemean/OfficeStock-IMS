@@ -36,6 +36,7 @@ namespace InventoryManager.UI
             BuildUi();
             RefreshData();
             ThemeManager.ThemeChanged += delegate { RefreshData(); };
+            StockWarningSettings.ThresholdChanged += delegate { RefreshData(); };
         }
 
         private void BuildUi()

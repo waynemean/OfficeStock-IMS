@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
+using System.Drawing.Printing;
 using System.Windows.Forms;
 using InventoryManager.Common;
 using InventoryManager.Models;
@@ -26,6 +27,7 @@ namespace InventoryManager.UI
             ClientSize = new Size(980, 660);
             BuildUi();
             LoadHistory();
+            ThemeManager.ThemeChanged += delegate { ApplyItemEditability(); };
         }
 
         private void BuildUi()
@@ -34,16 +36,17 @@ namespace InventoryManager.UI
             bar.Controls.Add(new Label { Text = "备注", Location = new Point(14, 18), Size = new Size(50, 26), ForeColor = UiHelper.TextMain });
             txtRemark = new TextBox { Location = new Point(68, 14), Size = new Size(220, 28) };
             bar.Controls.Add(txtRemark);
-            bar.Controls.Add(B("新建盘点", 310, delegate { OnNew(); }, true));
-            bar.Controls.Add(B("保存实盘数", 420, delegate { OnSave(); }, false));
-            bar.Controls.Add(B("完成盘点", 530, delegate { OnFinish(); }, true));
-            bar.Controls.Add(B("导出差异", 640, delegate { OnExport(); }, false));
-            lblStatus = new Label { Location = new Point(760, 18), Size = new Size(200, 26), ForeColor = UiHelper.Secondary, Font = new Font("微软雅黑", 9) };
+            bar.Controls.Add(B("新建盘点", 300, delegate { OnNew(); }, true));
+            bar.Controls.Add(B("保存实盘数", 400, delegate { OnSave(); }, false));
+            bar.Controls.Add(B("完成盘点", 500, delegate { OnFinish(); }, true));
+            bar.Controls.Add(B("打印", 600, delegate { OnPrint(); }, false));
+            bar.Controls.Add(B("导出差异", 700, delegate { OnExport(); }, false));
+            lblStatus = new Label { Location = new Point(810, 18), Size = new Size(160, 26), ForeColor = UiHelper.Secondary, Font = new Font("微软雅黑", 9) };
             bar.Controls.Add(lblStatus);
 
             Label lblItems = new Label { Text = "盘点明细（直接修改「实盘数量」列）", Dock = DockStyle.Top, Height = 28, Padding = new Padding(14, 6, 0, 0), Font = new Font("微软雅黑", 10, FontStyle.Bold), ForeColor = UiHelper.Primary };
-            dgvItems = new DataGridView { Dock = DockStyle.Top, Height = 280 };
-            UiHelper.StyleGrid(dgvItems);
+            dgvItems = new DataGridView { Dock = DockStyle.Top, Height = 280, Tag = "editable" };
+            UiHelper.StyleGrid(dgvItems, false);
             _itemTable = new DataTable();
             _itemTable.Columns.Add("明细ID", typeof(int));
             _itemTable.Columns.Add("商品编码", typeof(string));
@@ -53,26 +56,32 @@ namespace InventoryManager.UI
             _itemTable.Columns.Add("实盘数量", typeof(double));
             _itemTable.Columns.Add("差异", typeof(double));
             _itemTable.Columns.Add("备注", typeof(string));
+            _itemTable.Columns["实盘数量"].AllowDBNull = true;
+            _itemTable.Columns["差异"].AllowDBNull = true;
             dgvItems.DataSource = _itemTable;
-            if (dgvItems.Columns.Count >= 8)
-            {
-                dgvItems.Columns[0].Visible = false;
-                dgvItems.Columns[5].ReadOnly = false;
-                dgvItems.Columns[7].ReadOnly = false;
-            }
+            ApplyItemEditability();
+            dgvItems.DataBindingComplete += delegate { ApplyItemEditability(); };
             dgvItems.CellEndEdit += delegate(object s, DataGridViewCellEventArgs e)
             {
                 if (e.RowIndex < 0 || e.RowIndex >= _itemTable.Rows.Count) return;
                 DataRow row = _itemTable.Rows[e.RowIndex];
                 if (e.ColumnIndex == 5)
                 {
-                    double actual;
-                    if (!double.TryParse(Convert.ToString(row["实盘数量"]), out actual) || actual < 0)
+                    string text = Convert.ToString(row["实盘数量"]);
+                    if (string.IsNullOrWhiteSpace(text))
                     {
-                        row["实盘数量"] = row["账面数量"];
-                        UiHelper.ShowError("实盘数量必须是大于等于 0 的数字。");
+                        row["差异"] = DBNull.Value;
+                        return;
                     }
-                    row["差异"] = Convert.ToDouble(row["实盘数量"]) - Convert.ToDouble(row["账面数量"]);
+                    double actual;
+                    if (!double.TryParse(text, out actual) || actual < 0)
+                    {
+                        row["实盘数量"] = DBNull.Value;
+                        row["差异"] = DBNull.Value;
+                        UiHelper.ShowError("实盘数量必须是大于等于 0 的数字。");
+                        return;
+                    }
+                    row["差异"] = Convert.ToDouble(row["账面数量"]) - actual;
                 }
             };
 
@@ -94,6 +103,99 @@ namespace InventoryManager.UI
             UiHelper.StyleButton(b, primary);
             b.Click += click;
             return b;
+        }
+
+        private void ApplyItemEditability()
+        {
+            if (dgvItems == null) return;
+            dgvItems.ReadOnly = false;
+            foreach (DataGridViewColumn column in dgvItems.Columns) column.ReadOnly = true;
+            if (dgvItems.Columns.Count >= 8)
+            {
+                dgvItems.Columns[0].Visible = false;
+                dgvItems.Columns[5].ReadOnly = false;
+            }
+        }
+
+        private void OnPrint()
+        {
+            StockTakePrintData data = _itemTable.Rows.Count > 0
+                ? CurrentPrintData() : SelectedHistoryPrintData();
+            if (data == null)
+            {
+                UiHelper.ShowError("请先新建盘点，或在下方选择一条历史盘点单。");
+                return;
+            }
+
+            StockTakePrintDocument document = new StockTakePrintDocument(data);
+            using (PrintPreviewDialog preview = new PrintPreviewDialog())
+            {
+                preview.Document = document;
+                preview.Text = "库存盘点表打印预览";
+                preview.WindowState = FormWindowState.Maximized;
+                preview.ShowDialog(this);
+            }
+        }
+
+        private StockTakePrintData CurrentPrintData()
+        {
+            StockTake take = _currentTakeId > 0 ? StockTakeService.Get(_currentTakeId) : null;
+            StockTakePrintData data = new StockTakePrintData
+            {
+                TakeNo = take == null ? "（保存后生成）" : take.TakeNo,
+                Operator = take == null ? AuthService.CurrentUserName : take.Operator,
+                Status = take == null ? "" : take.Status,
+                CreatedAt = take == null ? DateTime.Now.ToString("yyyy-MM-dd HH:mm") : take.CreatedAt,
+                FinishedAt = take == null ? "" : take.FinishedAt,
+                Remark = take == null ? txtRemark.Text : take.Remark
+            };
+            foreach (DataRow row in _itemTable.Rows)
+            {
+                data.Items.Add(new StockTakePrintRow
+                {
+                    Code = row["商品编码"].ToString(),
+                    ProductName = row["商品名称"].ToString(),
+                    Unit = row["单位"].ToString(),
+                    SystemQty = Convert.ToDouble(row["账面数量"]),
+                    ActualQty = row["实盘数量"] == DBNull.Value ? 0 : Convert.ToDouble(row["实盘数量"]),
+                    Difference = row["差异"] == DBNull.Value ? 0 : Convert.ToDouble(row["差异"]),
+                    Remark = row["备注"] == DBNull.Value ? "" : row["备注"].ToString()
+                });
+            }
+            return data;
+        }
+
+        private StockTakePrintData SelectedHistoryPrintData()
+        {
+            if (dgvHistory.CurrentRow == null || dgvHistory.CurrentRow.Index < 0) return null;
+            DataTable history = dgvHistory.DataSource as DataTable;
+            if (history == null || dgvHistory.CurrentRow.Index >= history.Rows.Count) return null;
+            int id = Convert.ToInt32(history.Rows[dgvHistory.CurrentRow.Index]["序号"]);
+            StockTake take = StockTakeService.Get(id);
+            if (take == null) return null;
+            StockTakePrintData data = new StockTakePrintData
+            {
+                TakeNo = take.TakeNo,
+                Operator = take.Operator,
+                Status = take.Status,
+                CreatedAt = take.CreatedAt,
+                FinishedAt = take.FinishedAt,
+                Remark = take.Remark
+            };
+            foreach (StockTakeItem item in StockTakeService.GetItems(id))
+            {
+                data.Items.Add(new StockTakePrintRow
+                {
+                    Code = item.ProductCode,
+                    ProductName = item.ProductName,
+                    Unit = item.Unit,
+                    SystemQty = item.SystemQty,
+                    ActualQty = item.ActualQty,
+                    Difference = item.Difference,
+                    Remark = item.Remark
+                });
+            }
+            return data;
         }
 
         private void LoadHistory()
@@ -122,6 +224,11 @@ namespace InventoryManager.UI
                 int id = StockTakeService.Create(txtRemark.Text);
                 _currentTakeId = id;
                 LoadItems(id);
+                foreach (DataRow row in _itemTable.Rows)
+                {
+                    row["实盘数量"] = DBNull.Value;
+                    row["差异"] = DBNull.Value;
+                }
                 LoadHistory();
                 UiHelper.ShowInfo("盘点单已创建，请录入实盘数量。");
             }
@@ -144,9 +251,15 @@ namespace InventoryManager.UI
             List<StockTakeItem> items = new List<StockTakeItem>();
             foreach (DataRow row in _itemTable.Rows)
             {
+                if (row["实盘数量"] == DBNull.Value || string.IsNullOrWhiteSpace(Convert.ToString(row["实盘数量"])))
+                {
+                    UiHelper.ShowError("请先填写所有商品的实盘数量，再保存盘点。");
+                    return;
+                }
                 items.Add(new StockTakeItem
                 {
                     Id = Convert.ToInt32(row["明细ID"]),
+                    SystemQty = Convert.ToDouble(row["账面数量"]),
                     ActualQty = Convert.ToDouble(row["实盘数量"]),
                     Remark = row["备注"] == DBNull.Value ? "" : row["备注"].ToString()
                 });
@@ -158,7 +271,7 @@ namespace InventoryManager.UI
         private void OnFinish()
         {
             if (_currentTakeId <= 0) { UiHelper.ShowError("请先新建或选择盘点单。"); return; }
-            if (!UiHelper.Confirm("完成盘点后系统将按「实盘 - 账面」差额调整库存并写入流水，确定继续？")) return;
+            if (!UiHelper.Confirm("完成盘点后系统将按盘点差额调整库存并写入流水，确定继续？")) return;
             try
             {
                 StockTakeService.Finish(_currentTakeId);

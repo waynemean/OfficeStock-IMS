@@ -54,6 +54,26 @@ internal static class LogicTest
         double balance = StockService.StockIn(id, 10, "logic test");
         if (Math.Abs(balance - 10) > 0.0001) throw new Exception("StockIn balance error: " + balance);
 
+        ProductRepository.Insert("__TEST_GLOBAL__", "测试全局预警", "", "个", "测试", 0, 0, 0, null);
+        int globalProductId = Convert.ToInt32(DbHelper.ExecuteScalar("SELECT Id FROM Products WHERE Code='__TEST_GLOBAL__'"));
+        StockService.StockIn(globalProductId, 3, "logic test global warning");
+        ProductRepository.Insert("__TEST_OWN__", "测试单独预警", "", "个", "测试", 0, 0, 2, null);
+        int ownProductId = Convert.ToInt32(DbHelper.ExecuteScalar("SELECT Id FROM Products WHERE Code='__TEST_OWN__'"));
+        StockService.StockIn(ownProductId, 1, "logic test own warning");
+        StockWarningSettings.SetGlobalWarningStock(5);
+        DataTable lowStock = ProductRepository.GetLowStock();
+        bool globalApplied = false, ownApplied = false;
+        foreach (DataRow row in lowStock.Rows)
+        {
+            int rowId = Convert.ToInt32(row["序号"]);
+            if (rowId == globalProductId && Convert.ToDouble(row["预警值"]) == 5) globalApplied = true;
+            if (rowId == ownProductId && Convert.ToDouble(row["预警值"]) == 2) ownApplied = true;
+        }
+        if (!globalApplied) throw new Exception("Global warning threshold was not applied.");
+        if (!ownApplied) throw new Exception("Product warning threshold should override global one.");
+        if (ProductRepository.CountLowStock() != lowStock.Rows.Count) throw new Exception("Low stock count mismatch.");
+        StockWarningSettings.SetGlobalWarningStock(0);
+
         balance = StockService.StockOut(id, 3, "logic test");
         if (Math.Abs(balance - 7) > 0.0001) throw new Exception("StockOut balance error: " + balance);
 
@@ -94,6 +114,20 @@ internal static class LogicTest
         if (deptConsume.Rows.Count == 0) throw new Exception("Department consumption report empty.");
         if (!deptConsume.Columns.Contains("领用人")) throw new Exception("Department consumption missing receiver column.");
 
+        var anonymousItems = new List<IssueOutItem>();
+        anonymousItems.Add(new IssueOutItem { ProductId = id, Quantity = 1 });
+        int anonymousId = IssueOutService.Create(departmentId, anonymousItems, 0, "", "logic test no receiver");
+        IssueOut anonymousDoc = IssueOutService.Get(anonymousId);
+        if (anonymousDoc == null || anonymousDoc.Receiver != "" || anonymousDoc.ReceiverId.HasValue)
+            throw new Exception("IssueOut should allow empty receiver.");
+        if (anonymousDoc.Items.Count != 1 || string.IsNullOrEmpty(anonymousDoc.Items[0].Code))
+            throw new Exception("IssueOut item code missing for printing.");
+        DataRow anonymousRow = null;
+        foreach (DataRow row in IssueOutService.Search("LY", "", "").Rows)
+            if (Convert.ToString(row["备注"]) == "logic test no receiver") anonymousRow = row;
+        if (anonymousRow == null || Convert.ToString(anonymousRow["领用人"]) != "未记录")
+            throw new Exception("IssueOut without receiver should display 未记录.");
+
         int takeId = StockTakeService.Create("logic test stock take");
         List<StockTakeItem> takeItems = StockTakeService.GetItems(takeId);
         if (takeItems.Count == 0) throw new Exception("Stock take snapshot empty.");
@@ -103,6 +137,11 @@ internal static class LogicTest
             if (item.ProductId == id) item.ActualQty = item.SystemQty + 2;
         }
         StockTakeService.SaveItems(takeId, takeItems);
+        foreach (StockTakeItem item in StockTakeService.GetItems(takeId))
+        {
+            if (Math.Abs(item.Difference - (item.SystemQty - item.ActualQty)) > 0.0001)
+                throw new Exception("Stock take difference should be system minus actual.");
+        }
         StockTakeService.Finish(takeId);
         if (Math.Abs(StockRepository.GetBalance(id) - (beforeTake + 2)) > 0.0001)
             throw new Exception("Stock take finish should adjust stock by difference.");

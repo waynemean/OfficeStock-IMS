@@ -17,7 +17,6 @@ namespace InventoryManager.Services
         public static int Create(int departmentId, List<IssueOutItem> items, int receiverId, string receiver, string remark)
         {
             if (departmentId <= 0) throw new InvalidOperationException("请选择领用部门。");
-            if (string.IsNullOrWhiteSpace(receiver)) throw new InvalidOperationException("请选择领用人，便于追溯责任人。");
             Department dept = DepartmentRepository.Get(departmentId);
             if (dept == null || !dept.Enabled) throw new InvalidOperationException("所选部门不存在或已停用。");
             if (items == null || items.Count == 0) throw new InvalidOperationException("请至少添加一条领用商品。");
@@ -39,14 +38,15 @@ namespace InventoryManager.Services
                 OutNo = IssueOutRepository.NextOutNo(),
                 DepartmentId = departmentId,
                 TotalQuantity = total,
-                Receiver = receiver.Trim(),
+                Receiver = (receiver ?? "").Trim(),
                 ReceiverId = receiverId > 0 ? receiverId : (int?)null,
                 Remark = remark ?? "",
                 Items = items
             };
             int id = IssueOutRepository.Insert(doc, AuthService.CurrentUserName);
             OperationLogRepository.Add(AuthService.CurrentUserName, "部门领用",
-                "领用单 " + doc.OutNo + "，部门 " + dept.Name + "，领用人 " + doc.Receiver +
+                "领用单 " + doc.OutNo + "，部门 " + dept.Name + "，领用人 " +
+                (string.IsNullOrEmpty(doc.Receiver) ? "未记录" : doc.Receiver) +
                 "，共 " + total.ToString("0.##") + " 件商品");
             return id;
         }
