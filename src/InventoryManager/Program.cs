@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Threading;
 using System.Windows.Forms;
 using InventoryManager.Common;
 using InventoryManager.Data;
@@ -13,6 +15,13 @@ namespace InventoryManager
         {
             try
             {
+                CultureInfo culture = new CultureInfo("zh-CN");
+                culture.DateTimeFormat.Calendar = new GregorianCalendar();
+                Thread.CurrentThread.CurrentCulture = culture;
+                Thread.CurrentThread.CurrentUICulture = culture;
+                CultureInfo.DefaultThreadCurrentCulture = culture;
+                CultureInfo.DefaultThreadCurrentUICulture = culture;
+
                 AppSettings.Initialize();
                 ThemeManager.Initialize();
                 AppLogger.Info("Application started. " + AppVersion.Display);

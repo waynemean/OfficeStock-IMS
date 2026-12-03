@@ -41,7 +41,7 @@ namespace InventoryManager.Data
 
         public static DataTable GetTransactions(string type, string fromDate, string toDate, string keyword, int limit)
         {
-            string sql = "SELECT t.Id AS '序号',p.Code AS '商品编码',p.Name AS '商品名称',t.Type AS '类型',t.Quantity AS '数量'," +
+            string sql = "SELECT t.Id AS '序号',p.Code AS '商品编码',p.Name AS '商品名称',p.Unit AS '单位',t.Type AS '类型',t.Quantity AS '数量'," +
                          "t.BeforeQty AS '变动前',t.AfterQty AS '变动后',d.Name AS '领用科室',t.Operator AS '操作人'," +
                          "t.ReferenceNo AS '关联单号',t.Remark AS '备注',t.CreatedAt AS '时间' " +
                          "FROM StockTransactions t JOIN Products p ON t.ProductId=p.Id " +

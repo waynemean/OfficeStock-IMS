@@ -72,10 +72,16 @@ namespace InventoryManager.UI
             Panel bar = new Panel { Dock = DockStyle.Top, Height = 56, BackColor = UiHelper.Surface };
             bar.Tag = "card";
             bar.Controls.Add(new Label { Text = "开始", Location = new Point(14, 17), Size = new Size(40, 26), ForeColor = UiHelper.TextMain });
-            dtFrom = new DateTimePicker { Location = new Point(56, 13), Size = new Size(130, 28), Format = DateTimePickerFormat.Short, Value = DateTime.Now.AddMonths(-1) };
+            dtFrom = new DateTimePicker { Location = new Point(56, 13), Size = new Size(130, 28), Format = DateTimePickerFormat.Short };
+            dtFrom.MinDate = new DateTime(2000, 1, 1);
+            dtFrom.MaxDate = new DateTime(2099, 12, 31);
+            dtFrom.Value = DateTime.Now.AddMonths(-1);
             bar.Controls.Add(dtFrom);
             bar.Controls.Add(new Label { Text = "结束", Location = new Point(196, 17), Size = new Size(40, 26), ForeColor = UiHelper.TextMain });
-            dtTo = new DateTimePicker { Location = new Point(238, 13), Size = new Size(130, 28), Format = DateTimePickerFormat.Short, Value = DateTime.Now };
+            dtTo = new DateTimePicker { Location = new Point(238, 13), Size = new Size(130, 28), Format = DateTimePickerFormat.Short };
+            dtTo.MinDate = new DateTime(2000, 1, 1);
+            dtTo.MaxDate = new DateTime(2099, 12, 31);
+            dtTo.Value = DateTime.Now;
             bar.Controls.Add(dtTo);
             return bar;
         }
