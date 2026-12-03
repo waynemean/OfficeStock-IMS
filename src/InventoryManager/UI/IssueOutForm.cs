@@ -17,6 +17,7 @@ namespace InventoryManager.UI
         private DataGridView dgvItems;
         private ComboBox cboProduct;
         private TextBox txtQuantity;
+        private TextBox txtReceiver;
         private TextBox txtRemark;
         private Label lblBalance;
         private DataGridView dgvHistory;
@@ -36,7 +37,7 @@ namespace InventoryManager.UI
 
         private void BuildUi()
         {
-            Panel form = new Panel { Dock = DockStyle.Top, Height = 116, BackColor = UiHelper.Surface, Tag = "card" };
+            Panel form = new Panel { Dock = DockStyle.Top, Height = 132, BackColor = UiHelper.Surface, Tag = "card" };
             form.Controls.Add(new Label { Text = "领用部门", Location = new Point(18, 18), Size = new Size(70, 26), ForeColor = UiHelper.TextMain });
             cboDepartment = new ComboBox { Location = new Point(92, 14), Size = new Size(180, 28), DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", ValueMember = "Id" };
             form.Controls.Add(cboDepartment);
@@ -55,14 +56,18 @@ namespace InventoryManager.UI
             btnAdd.Click += delegate { OnAddItem(); };
             form.Controls.Add(btnAdd);
 
-            lblBalance = new Label { Text = "当前库存：--", Location = new Point(18, 58), Size = new Size(260, 26), ForeColor = UiHelper.Primary, Font = new Font("微软雅黑", 10, FontStyle.Bold) };
-            form.Controls.Add(lblBalance);
+            form.Controls.Add(new Label { Text = "领用人 *", Location = new Point(18, 58), Size = new Size(70, 26), ForeColor = UiHelper.TextMain });
+            txtReceiver = new TextBox { Location = new Point(92, 54), Size = new Size(180, 28) };
+            form.Controls.Add(txtReceiver);
 
             form.Controls.Add(new Label { Text = "备注", Location = new Point(292, 58), Size = new Size(50, 26), ForeColor = UiHelper.TextMain });
-            txtRemark = new TextBox { Location = new Point(346, 54), Size = new Size(360, 28) };
+            txtRemark = new TextBox { Location = new Point(346, 54), Size = new Size(500, 28) };
             form.Controls.Add(txtRemark);
 
-            Button btnSubmit = new Button { Text = "保存领用单", Location = new Point(756, 52), Size = new Size(120, 34) };
+            lblBalance = new Label { Text = "当前库存：--", Location = new Point(18, 98), Size = new Size(300, 26), ForeColor = UiHelper.Primary, Font = new Font("微软雅黑", 10, FontStyle.Bold) };
+            form.Controls.Add(lblBalance);
+
+            Button btnSubmit = new Button { Text = "保存领用单", Location = new Point(756, 92), Size = new Size(120, 34) };
             UiHelper.StyleButton(btnSubmit, true);
             btnSubmit.Click += delegate { OnSubmit(); };
             form.Controls.Add(btnSubmit);
@@ -170,6 +175,7 @@ namespace InventoryManager.UI
         private void OnSubmit()
         {
             if (cboDepartment.SelectedValue == null) { UiHelper.ShowError("请选择领用部门。"); return; }
+            if (string.IsNullOrWhiteSpace(txtReceiver.Text)) { UiHelper.ShowError("请填写领用人，便于追溯责任人。"); return; }
             if (_itemTable.Rows.Count == 0) { UiHelper.ShowError("请至少添加一条领用明细。"); return; }
             int deptId = Convert.ToInt32(cboDepartment.SelectedValue);
             List<IssueOutItem> items = new List<IssueOutItem>();
@@ -183,7 +189,7 @@ namespace InventoryManager.UI
             }
             try
             {
-                int id = IssueOutService.Create(deptId, items, txtRemark.Text);
+                int id = IssueOutService.Create(deptId, items, txtReceiver.Text, txtRemark.Text);
                 UiHelper.ShowInfo("领用单保存成功，库存已扣减。");
                 _itemTable.Rows.Clear();
                 txtRemark.Text = "";
@@ -200,7 +206,9 @@ namespace InventoryManager.UI
             int id = Convert.ToInt32(((DataTable)dgvHistory.DataSource).Rows[dgvHistory.CurrentRow.Index]["序号"]);
             IssueOut doc = IssueOutService.Get(id);
             if (doc == null) return;
+            string receiver = string.IsNullOrEmpty(doc.Receiver) ? "未记录" : doc.Receiver;
             string detail = "领用单号：" + doc.OutNo + "\r\n部门：" + doc.DepartmentName +
+                "\r\n领用人：" + receiver + "\r\n操作人：" + doc.Operator +
                 "\r\n时间：" + doc.CreatedAt + "\r\n备注：" + doc.Remark + "\r\n\r\n明细：\r\n";
             foreach (IssueOutItem item in doc.Items)
                 detail += "· " + item.ProductName + " × " + item.Quantity.ToString("0.##") + " " + item.Unit + "\r\n";

@@ -76,6 +76,7 @@ namespace InventoryManager.Data
                 "DepartmentId INTEGER NOT NULL," +
                 "TotalQuantity REAL NOT NULL DEFAULT 0," +
                 "Operator TEXT NOT NULL," +
+                "Receiver TEXT NOT NULL DEFAULT ''," +
                 "Remark TEXT," +
                 "CreatedAt TEXT NOT NULL)");
 

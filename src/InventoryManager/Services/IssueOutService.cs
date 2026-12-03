@@ -9,9 +9,10 @@ namespace InventoryManager.Services
 {
     public static class IssueOutService
     {
-        public static int Create(int departmentId, List<IssueOutItem> items, string remark)
+        public static int Create(int departmentId, List<IssueOutItem> items, string receiver, string remark)
         {
             if (departmentId <= 0) throw new InvalidOperationException("请选择领用部门。");
+            if (string.IsNullOrWhiteSpace(receiver)) throw new InvalidOperationException("请填写领用人，便于追溯责任人。");
             Department dept = DepartmentRepository.Get(departmentId);
             if (dept == null || !dept.Enabled) throw new InvalidOperationException("所选部门不存在或已停用。");
             if (items == null || items.Count == 0) throw new InvalidOperationException("请至少添加一条领用商品。");
@@ -33,12 +34,14 @@ namespace InventoryManager.Services
                 OutNo = IssueOutRepository.NextOutNo(),
                 DepartmentId = departmentId,
                 TotalQuantity = total,
+                Receiver = receiver.Trim(),
                 Remark = remark ?? "",
                 Items = items
             };
             int id = IssueOutRepository.Insert(doc, AuthService.CurrentUserName);
             OperationLogRepository.Add(AuthService.CurrentUserName, "部门领用",
-                "领用单 " + doc.OutNo + "，部门 " + dept.Name + "，共 " + total.ToString("0.##") + " 件商品");
+                "领用单 " + doc.OutNo + "，部门 " + dept.Name + "，领用人 " + doc.Receiver +
+                "，共 " + total.ToString("0.##") + " 件商品");
             return id;
         }
 
@@ -55,7 +58,9 @@ namespace InventoryManager.Services
         public static DataTable GetDepartmentConsumption(string fromDate, string toDate)
         {
             string sql =
-                "SELECT d.Code AS '部门编码',d.Name AS '部门名称',p.Code AS '商品编码',p.Name AS '商品名称'," +
+                "SELECT d.Code AS '部门编码',d.Name AS '部门名称'," +
+                "CASE WHEN o.Receiver IS NULL OR o.Receiver='' THEN '未记录' ELSE o.Receiver END AS '领用人'," +
+                "p.Code AS '商品编码',p.Name AS '商品名称'," +
                 "p.Unit AS '单位',SUM(i.Quantity) AS '领用数量',SUM(i.Quantity*i.UnitCost) AS '领用金额' " +
                 "FROM IssueOutItems i JOIN IssueOuts o ON i.OutId=o.Id " +
                 "JOIN Departments d ON o.DepartmentId=d.Id " +
@@ -71,7 +76,7 @@ namespace InventoryManager.Services
                 sql += " AND o.CreatedAt<=@to";
                 ps.Add(DbHelper.P("@to", toDate.Trim() + " 23:59:59"));
             }
-            sql += " GROUP BY d.Id,p.Id ORDER BY d.Code,p.Code";
+            sql += " GROUP BY d.Id,o.Receiver,p.Id ORDER BY d.Code,p.Code";
             return DbHelper.Query(sql, ps.ToArray());
         }
     }

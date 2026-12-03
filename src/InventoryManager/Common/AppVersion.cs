@@ -17,7 +17,7 @@ namespace InventoryManager.Common
 
         public static int DatabaseTargetVersion
         {
-            get { return 1; }
+            get { return 2; }
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Data.SQLite;
 using System.IO;
 using InventoryManager.Common;
@@ -56,9 +57,31 @@ namespace InventoryManager.Data
                 case 1:
                     // 初始结构由 DatabaseInitializer 创建，这里留空供后续版本增量升级使用。
                     break;
+                case 2:
+                    // 领用单增加领用人字段，历史单据留空（显示"未记录"），不改动原有数据。
+                    // 全新库的建表语句已含该列，先检查避免重复添加。
+                    if (!ColumnExists(conn, tran, "IssueOuts", "Receiver"))
+                    {
+                        DbHelper.ExecuteNonQuery(conn, tran,
+                            "ALTER TABLE IssueOuts ADD COLUMN Receiver TEXT NOT NULL DEFAULT ''");
+                    }
+                    break;
                 default:
                     throw new InvalidOperationException("未知的数据库版本：" + version);
             }
+        }
+
+        private static bool ColumnExists(SQLiteConnection conn, SQLiteTransaction tran, string table, string column)
+        {
+            object value = DbHelper.ExecuteScalar(conn, tran,
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=@t", DbHelper.P("@t", table));
+            if (value == null || Convert.ToInt32(value) == 0) return false;
+            DataTable columns = DbHelper.Query(conn, tran, "PRAGMA table_info(" + table + ")");
+            foreach (DataRow row in columns.Rows)
+            {
+                if (string.Equals(row["name"].ToString(), column, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
 
         private static int GetCurrentVersion()
@@ -109,6 +132,7 @@ namespace InventoryManager.Data
             switch (version)
             {
                 case 1: return "办公用品库存管理初始结构";
+                case 2: return "领用单增加领用人字段";
                 default: return "功能升级";
             }
         }

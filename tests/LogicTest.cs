@@ -71,14 +71,20 @@ internal static class LogicTest
         var items = new List<IssueOutItem>();
         items.Add(new IssueOutItem { ProductId = id, Quantity = 5 });
         AuthService.Login("admin", "admin123");
-        int outId = IssueOutService.Create(departmentId, items, "logic test issue out");
+        int outId = IssueOutService.Create(departmentId, items, "测试领用人", "logic test issue out");
         if (Math.Abs(StockRepository.GetBalance(id) - 22) > 0.0001)
             throw new Exception("IssueOut should deduct stock once.");
         IssueOut doc = IssueOutService.Get(outId);
         if (doc == null || doc.Items.Count != 1) throw new Exception("IssueOut detail missing.");
+        if (doc.Receiver != "测试领用人") throw new Exception("IssueOut receiver not saved: " + doc.Receiver);
+        DataTable issueSearch = IssueOutService.Search("", "", "");
+        if (!issueSearch.Columns.Contains("领用人")) throw new Exception("IssueOut search missing receiver column.");
+        if (Convert.ToString(issueSearch.Rows[0]["领用人"]) != "测试领用人")
+            throw new Exception("IssueOut search receiver mismatch.");
 
         DataTable deptConsume = IssueOutService.GetDepartmentConsumption("", "");
         if (deptConsume.Rows.Count == 0) throw new Exception("Department consumption report empty.");
+        if (!deptConsume.Columns.Contains("领用人")) throw new Exception("Department consumption missing receiver column.");
 
         int takeId = StockTakeService.Create("logic test stock take");
         List<StockTakeItem> takeItems = StockTakeService.GetItems(takeId);
@@ -161,5 +167,7 @@ internal static class LogicTest
             throw new Exception("StockTransactions.DepartmentId missing.");
         if (DbHelper.Query("SELECT * FROM StockTransactions").Columns["ReferenceNo"] == null)
             throw new Exception("StockTransactions.ReferenceNo missing.");
+        if (DbHelper.Query("SELECT * FROM IssueOuts").Columns["Receiver"] == null)
+            throw new Exception("IssueOuts.Receiver migration missing.");
     }
 }

@@ -17,18 +17,21 @@ namespace InventoryManager.Data
                 {
                     string now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                     DbHelper.ExecuteNonQuery(conn, tran,
-                        "INSERT INTO IssueOuts(OutNo,DepartmentId,TotalQuantity,Operator,Remark,CreatedAt) " +
-                        "VALUES(@no,@did,@total,@op,@remark,@now)",
+                        "INSERT INTO IssueOuts(OutNo,DepartmentId,TotalQuantity,Operator,Receiver,Remark,CreatedAt) " +
+                        "VALUES(@no,@did,@total,@op,@receiver,@remark,@now)",
                         DbHelper.P("@no", outDoc.OutNo), DbHelper.P("@did", outDoc.DepartmentId),
                         DbHelper.P("@total", outDoc.TotalQuantity), DbHelper.P("@op", operatorName),
+                        DbHelper.P("@receiver", outDoc.Receiver ?? ""),
                         DbHelper.P("@remark", outDoc.Remark ?? ""), DbHelper.P("@now", now));
                     int id = Convert.ToInt32(DbHelper.ExecuteScalar(conn, tran, "SELECT last_insert_rowid()"));
 
                     foreach (IssueOutItem item in outDoc.Items)
                     {
                         double cost = ProductRepository.GetCost(item.ProductId);
+                        string flowRemark = "部门领用 " + outDoc.OutNo + "（领用人：" +
+                            (string.IsNullOrEmpty(outDoc.Receiver) ? "未记录" : outDoc.Receiver) + "）";
                         double after = StockRepository.StockOut(conn, tran, item.ProductId, item.Quantity,
-                            operatorName, "部门领用 " + outDoc.OutNo, outDoc.DepartmentId, outDoc.OutNo);
+                            operatorName, flowRemark, outDoc.DepartmentId, outDoc.OutNo);
                         DbHelper.ExecuteNonQuery(conn, tran,
                             "INSERT INTO IssueOutItems(OutId,ProductId,Quantity,UnitCost) VALUES(@oid,@pid,@qty,@cost)",
                             DbHelper.P("@oid", id), DbHelper.P("@pid", item.ProductId),
@@ -44,7 +47,7 @@ namespace InventoryManager.Data
         public static IssueOut Get(int id)
         {
             DataTable table = DbHelper.Query(
-                "SELECT o.Id,o.OutNo,o.DepartmentId,d.Name AS DepartmentName,o.TotalQuantity,o.Operator,o.Remark,o.CreatedAt " +
+                "SELECT o.Id,o.OutNo,o.DepartmentId,d.Name AS DepartmentName,o.TotalQuantity,o.Operator,o.Receiver,o.Remark,o.CreatedAt " +
                 "FROM IssueOuts o LEFT JOIN Departments d ON o.DepartmentId=d.Id WHERE o.Id=@id",
                 DbHelper.P("@id", id));
             if (table.Rows.Count == 0) return null;
@@ -57,6 +60,8 @@ namespace InventoryManager.Data
                 DepartmentName = row["DepartmentName"] == DBNull.Value ? "" : row["DepartmentName"].ToString(),
                 TotalQuantity = Convert.ToDouble(row["TotalQuantity"]),
                 Operator = row["Operator"].ToString(),
+                Receiver = row.Table.Columns.Contains("Receiver") && row["Receiver"] != DBNull.Value
+                    ? row["Receiver"].ToString() : "",
                 Remark = row["Remark"] == DBNull.Value ? "" : row["Remark"].ToString(),
                 CreatedAt = row["CreatedAt"].ToString()
             };
@@ -90,12 +95,13 @@ namespace InventoryManager.Data
         public static DataTable Search(string keyword, string fromDate, string toDate)
         {
             string sql = "SELECT o.Id AS '序号',o.OutNo AS '领用单号',d.Name AS '领用部门'," +
+                "CASE WHEN o.Receiver IS NULL OR o.Receiver='' THEN '未记录' ELSE o.Receiver END AS '领用人'," +
                 "o.TotalQuantity AS '数量合计',o.Operator AS '操作人',o.Remark AS '备注',o.CreatedAt AS '时间' " +
                 "FROM IssueOuts o LEFT JOIN Departments d ON o.DepartmentId=d.Id WHERE 1=1";
             List<SQLiteParameter> ps = new List<SQLiteParameter>();
             if (!string.IsNullOrWhiteSpace(keyword))
             {
-                sql += " AND (o.OutNo LIKE @kw OR d.Name LIKE @kw)";
+                sql += " AND (o.OutNo LIKE @kw OR d.Name LIKE @kw OR o.Receiver LIKE @kw)";
                 ps.Add(DbHelper.P("@kw", "%" + keyword.Trim() + "%"));
             }
             if (!string.IsNullOrWhiteSpace(fromDate))
