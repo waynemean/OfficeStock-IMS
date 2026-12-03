@@ -79,7 +79,7 @@ namespace InventoryManager.UI
             _itemTable.Columns.Add("数量", typeof(double));
             _itemTable.Columns.Add("当前库存", typeof(double));
             dgvItems.DataSource = _itemTable;
-            dgvItems.Columns["产品ID"].Visible = false;
+            if (dgvItems.Columns.Count > 0) dgvItems.Columns[0].Visible = false;
             dgvItems.CellDoubleClick += delegate(object s, DataGridViewCellEventArgs e)
             {
                 if (e.RowIndex >= 0 && e.RowIndex < _itemTable.Rows.Count)

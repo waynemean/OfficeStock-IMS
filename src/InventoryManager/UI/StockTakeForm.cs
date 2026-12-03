@@ -54,14 +54,17 @@ namespace InventoryManager.UI
             _itemTable.Columns.Add("差异", typeof(double));
             _itemTable.Columns.Add("备注", typeof(string));
             dgvItems.DataSource = _itemTable;
-            dgvItems.Columns["明细ID"].Visible = false;
-            dgvItems.Columns["实盘数量"].ReadOnly = false;
-            dgvItems.Columns["备注"].ReadOnly = false;
+            if (dgvItems.Columns.Count >= 8)
+            {
+                dgvItems.Columns[0].Visible = false;
+                dgvItems.Columns[5].ReadOnly = false;
+                dgvItems.Columns[7].ReadOnly = false;
+            }
             dgvItems.CellEndEdit += delegate(object s, DataGridViewCellEventArgs e)
             {
                 if (e.RowIndex < 0 || e.RowIndex >= _itemTable.Rows.Count) return;
                 DataRow row = _itemTable.Rows[e.RowIndex];
-                if (dgvItems.Columns[e.ColumnIndex].DataPropertyName == "实盘数量")
+                if (e.ColumnIndex == 5)
                 {
                     double actual;
                     if (!double.TryParse(Convert.ToString(row["实盘数量"]), out actual) || actual < 0)
