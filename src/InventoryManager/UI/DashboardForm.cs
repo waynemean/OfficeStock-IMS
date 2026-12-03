@@ -23,7 +23,7 @@ namespace InventoryManager.UI
             { "purchase_in", "purchase_in" }, { "issue_out", "issue_out" },
             { "stock_query", "query" }, { "stock_warning", "stock_warning" }, { "stock_take", "stock_take" },
             { "payable", "payable" }, { "supplier_reconcile", "supplier_reconcile" }, { "dept_consume", "dept_consume" },
-            { "products", "products" }, { "departments", "departments" }, { "suppliers", "suppliers" }, { "menu", "menu" }
+            { "products", "products" }, { "departments", "departments" }, { "people", "people" }, { "suppliers", "suppliers" }, { "menu", "menu" }
         };
 
         public event EventHandler<string> Navigate;

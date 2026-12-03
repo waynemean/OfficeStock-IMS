@@ -77,7 +77,19 @@ namespace InventoryManager.Data
                 "TotalQuantity REAL NOT NULL DEFAULT 0," +
                 "Operator TEXT NOT NULL," +
                 "Receiver TEXT NOT NULL DEFAULT ''," +
+                "ReceiverId INTEGER," +
                 "Remark TEXT," +
+                "CreatedAt TEXT NOT NULL)");
+
+            Execute(conn, tran,
+                "CREATE TABLE IF NOT EXISTS People (" +
+                "Id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                "Code TEXT NOT NULL UNIQUE," +
+                "Name TEXT NOT NULL," +
+                "DepartmentId INTEGER," +
+                "Phone TEXT," +
+                "Remark TEXT," +
+                "Enabled INTEGER NOT NULL DEFAULT 1," +
                 "CreatedAt TEXT NOT NULL)");
 
             Execute(conn, tran,
@@ -173,6 +185,9 @@ namespace InventoryManager.Data
             Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_Departments_Code ON Departments(Code)");
             Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_IssueOuts_Date ON IssueOuts(CreatedAt)");
             Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_IssueOuts_Department ON IssueOuts(DepartmentId)");
+            Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_People_Code ON People(Code)");
+            Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_People_Name ON People(Name)");
+            Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_People_Department ON People(DepartmentId)");
             Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_IssueOutItems_Out ON IssueOutItems(OutId)");
             Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_IssueOutItems_Product ON IssueOutItems(ProductId)");
             Execute(conn, tran, "CREATE INDEX IF NOT EXISTS IX_StockTakes_Date ON StockTakes(CreatedAt)");
@@ -207,13 +222,13 @@ namespace InventoryManager.Data
             {
                 "purchase_in", "issue_out", "stock_query", "stock_warning", "stock_take",
                 "payable", "supplier_reconcile", "dept_consume",
-                "products", "departments", "suppliers", "menu"
+                "products", "departments", "people", "suppliers", "menu"
             };
             string[] titles =
             {
                 "采购入库", "部门领用", "库存查询", "库存预警", "库存盘点",
                 "应付账款", "供应商对账", "部门消耗",
-                "商品档案", "部门档案", "供应商档案", "菜单自定义"
+                "商品档案", "部门档案", "人员档案", "供应商档案", "菜单自定义"
             };
             for (int i = 0; i < keys.Length; i++)
             {

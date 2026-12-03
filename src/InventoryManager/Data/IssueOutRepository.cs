@@ -17,11 +17,12 @@ namespace InventoryManager.Data
                 {
                     string now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                     DbHelper.ExecuteNonQuery(conn, tran,
-                        "INSERT INTO IssueOuts(OutNo,DepartmentId,TotalQuantity,Operator,Receiver,Remark,CreatedAt) " +
-                        "VALUES(@no,@did,@total,@op,@receiver,@remark,@now)",
+                        "INSERT INTO IssueOuts(OutNo,DepartmentId,TotalQuantity,Operator,Receiver,ReceiverId,Remark,CreatedAt) " +
+                        "VALUES(@no,@did,@total,@op,@receiver,@rid,@remark,@now)",
                         DbHelper.P("@no", outDoc.OutNo), DbHelper.P("@did", outDoc.DepartmentId),
                         DbHelper.P("@total", outDoc.TotalQuantity), DbHelper.P("@op", operatorName),
                         DbHelper.P("@receiver", outDoc.Receiver ?? ""),
+                        DbHelper.P("@rid", outDoc.ReceiverId.HasValue ? (object)outDoc.ReceiverId.Value : DBNull.Value),
                         DbHelper.P("@remark", outDoc.Remark ?? ""), DbHelper.P("@now", now));
                     int id = Convert.ToInt32(DbHelper.ExecuteScalar(conn, tran, "SELECT last_insert_rowid()"));
 
@@ -47,7 +48,7 @@ namespace InventoryManager.Data
         public static IssueOut Get(int id)
         {
             DataTable table = DbHelper.Query(
-                "SELECT o.Id,o.OutNo,o.DepartmentId,d.Name AS DepartmentName,o.TotalQuantity,o.Operator,o.Receiver,o.Remark,o.CreatedAt " +
+                "SELECT o.Id,o.OutNo,o.DepartmentId,d.Name AS DepartmentName,o.TotalQuantity,o.Operator,o.Receiver,o.ReceiverId,o.Remark,o.CreatedAt " +
                 "FROM IssueOuts o LEFT JOIN Departments d ON o.DepartmentId=d.Id WHERE o.Id=@id",
                 DbHelper.P("@id", id));
             if (table.Rows.Count == 0) return null;
@@ -62,6 +63,8 @@ namespace InventoryManager.Data
                 Operator = row["Operator"].ToString(),
                 Receiver = row.Table.Columns.Contains("Receiver") && row["Receiver"] != DBNull.Value
                     ? row["Receiver"].ToString() : "",
+                ReceiverId = row.Table.Columns.Contains("ReceiverId") && row["ReceiverId"] != DBNull.Value
+                    ? Convert.ToInt32(row["ReceiverId"]) : (int?)null,
                 Remark = row["Remark"] == DBNull.Value ? "" : row["Remark"].ToString(),
                 CreatedAt = row["CreatedAt"].ToString()
             };

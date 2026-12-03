@@ -29,7 +29,7 @@ namespace InventoryManager.UI
             {
                 new[]{ "G", "主页" }, new[]{ "N", "btnDashboard", "数据概览", "1" },
                 new[]{ "G", "采购" }, new[]{ "N", "btnStock", "采购入库" }, new[]{ "N", "btnSuppliers", "供应商档案" },
-                new[]{ "G", "领用" }, new[]{ "N", "btnIssueOut", "部门领用" }, new[]{ "N", "btnDepartments", "部门档案" },
+                new[]{ "G", "领用" }, new[]{ "N", "btnIssueOut", "部门领用" }, new[]{ "N", "btnDepartments", "部门档案" }, new[]{ "N", "btnPeople", "人员档案" },
                 new[]{ "G", "库存" }, new[]{ "N", "btnQuery", "库存查询" }, new[]{ "N", "btnProducts", "商品档案" }, new[]{ "N", "btnWarning", "库存预警" }, new[]{ "N", "btnStockTake", "库存盘点" },
                 new[]{ "G", "财务" }, new[]{ "N", "btnFinance", "应付账款" },
                 new[]{ "G", "报表" }, new[]{ "N", "btnReports", "统计报表" },
@@ -98,6 +98,7 @@ namespace InventoryManager.UI
                 case "btnSuppliers": OpenChild(new SupplierManagementForm()); break;
                 case "btnIssueOut": OpenChild(new IssueOutForm()); break;
                 case "btnDepartments": OpenChild(new DepartmentManagementForm()); break;
+                case "btnPeople": OpenChild(new PeopleManagementForm()); break;
                 case "btnQuery": OpenChild(new StockQueryForm()); break;
                 case "btnProducts": OpenChild(new ProductsForm()); break;
                 case "btnWarning": OpenChild(new InventoryWarningForm()); break;
@@ -138,6 +139,7 @@ namespace InventoryManager.UI
                 else if (target == "stock_take") { OpenChild(new StockTakeForm()); Highlight("btnStockTake"); }
                 else if (target == "menu") { OpenChild(new MenuCustomizeForm()); Highlight("btnMenu"); }
                 else if (target == "departments") { OpenChild(new DepartmentManagementForm()); Highlight("btnDepartments"); }
+                else if (target == "people") { OpenChild(new PeopleManagementForm()); Highlight("btnPeople"); }
                 else if (target == "suppliers") { OpenChild(new SupplierManagementForm()); Highlight("btnSuppliers"); }
                 else if (target == "payable" || target == "supplier_reconcile")
                 {

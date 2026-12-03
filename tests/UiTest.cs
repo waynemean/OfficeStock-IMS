@@ -31,6 +31,10 @@ internal static class UiTest
             {
                 Console.WriteLine("StockTakeForm OK");
             }
+            using (PeopleManagementForm f = new PeopleManagementForm())
+            {
+                Console.WriteLine("PeopleManagementForm OK");
+            }
             using (FinanceForm f = new FinanceForm())
             {
                 Console.WriteLine("FinanceForm OK");

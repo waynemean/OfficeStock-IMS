@@ -17,7 +17,7 @@ namespace InventoryManager.UI
         private DataGridView dgvItems;
         private ComboBox cboProduct;
         private TextBox txtQuantity;
-        private TextBox txtReceiver;
+        private ComboBox cboReceiver;
         private TextBox txtRemark;
         private Label lblBalance;
         private DataGridView dgvHistory;
@@ -32,6 +32,7 @@ namespace InventoryManager.UI
             BuildUi();
             LoadProducts();
             LoadDepartments();
+            LoadReceivers();
             LoadHistory();
         }
 
@@ -57,8 +58,8 @@ namespace InventoryManager.UI
             form.Controls.Add(btnAdd);
 
             form.Controls.Add(new Label { Text = "领用人 *", Location = new Point(18, 58), Size = new Size(70, 26), ForeColor = UiHelper.TextMain });
-            txtReceiver = new TextBox { Location = new Point(92, 54), Size = new Size(180, 28) };
-            form.Controls.Add(txtReceiver);
+            cboReceiver = new ComboBox { Location = new Point(92, 54), Size = new Size(180, 28), DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", ValueMember = "Id" };
+            form.Controls.Add(cboReceiver);
 
             form.Controls.Add(new Label { Text = "备注", Location = new Point(292, 58), Size = new Size(50, 26), ForeColor = UiHelper.TextMain });
             txtRemark = new TextBox { Location = new Point(346, 54), Size = new Size(500, 28) };
@@ -122,6 +123,11 @@ namespace InventoryManager.UI
             cboDepartment.DataSource = DepartmentRepository.GetAll(true);
         }
 
+        private void LoadReceivers()
+        {
+            cboReceiver.DataSource = PersonRepository.GetAll(true);
+        }
+
         private void LoadHistory()
         {
             dgvHistory.DataSource = IssueOutService.Search("", "", "");
@@ -175,7 +181,7 @@ namespace InventoryManager.UI
         private void OnSubmit()
         {
             if (cboDepartment.SelectedValue == null) { UiHelper.ShowError("请选择领用部门。"); return; }
-            if (string.IsNullOrWhiteSpace(txtReceiver.Text)) { UiHelper.ShowError("请填写领用人，便于追溯责任人。"); return; }
+            if (cboReceiver.SelectedValue == null) { UiHelper.ShowError("请选择领用人，如人员档案为空请先到「人员档案」添加。"); return; }
             if (_itemTable.Rows.Count == 0) { UiHelper.ShowError("请至少添加一条领用明细。"); return; }
             int deptId = Convert.ToInt32(cboDepartment.SelectedValue);
             List<IssueOutItem> items = new List<IssueOutItem>();
@@ -189,7 +195,9 @@ namespace InventoryManager.UI
             }
             try
             {
-                int id = IssueOutService.Create(deptId, items, txtReceiver.Text, txtRemark.Text);
+                int receiverId = Convert.ToInt32(cboReceiver.SelectedValue);
+                string receiverName = PersonRepository.GetName(receiverId);
+                int id = IssueOutService.Create(deptId, items, receiverId, receiverName, txtRemark.Text);
                 UiHelper.ShowInfo("领用单保存成功，库存已扣减。");
                 _itemTable.Rows.Clear();
                 txtRemark.Text = "";

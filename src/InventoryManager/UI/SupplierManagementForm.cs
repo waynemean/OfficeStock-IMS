@@ -9,9 +9,12 @@ using InventoryManager.Services;
 
 namespace InventoryManager.UI
 {
-    /// <summary>供应商档案管理：新增、编辑、停用启用、删除校验。</summary>
+    /// <summary>供应商档案管理：新增、编辑、停用启用、删除校验、Excel 导入导出。</summary>
     public partial class SupplierManagementForm : Form
     {
+        private static readonly string[] ImportColumns = { "名称", "联系人", "电话", "地址" };
+        private static readonly string[] ImportSample = { "某某办公用品公司", "王五", "13700000000", "示例地址" };
+
         private TextBox txtKeyword;
         private DataGridView dgv;
 
@@ -19,7 +22,7 @@ namespace InventoryManager.UI
         {
             Text = "供应商档案";
             BackColor = UiHelper.Background;
-            ClientSize = new Size(900, 560);
+            ClientSize = new Size(1080, 560);
             BuildUi();
             LoadData();
         }
@@ -37,6 +40,9 @@ namespace InventoryManager.UI
             bar.Controls.Add(B("编辑", 490, delegate { OnEdit(true); }, false));
             bar.Controls.Add(B("停用/启用", 590, delegate { OnToggle(); }, false));
             bar.Controls.Add(B("删除", 700, delegate { OnDelete(); }, false));
+            bar.Controls.Add(B("导入 Excel", 800, delegate { OnImport(); }, false));
+            bar.Controls.Add(B("导出 Excel", 900, delegate { OnExport(); }, false));
+            bar.Controls.Add(B("下载模板", 980, delegate { OnTemplate(); }, false));
 
             dgv = new DataGridView { Dock = DockStyle.Fill };
             UiHelper.StyleGrid(dgv);
@@ -126,6 +132,51 @@ namespace InventoryManager.UI
                 UiHelper.ShowInfo("删除成功。");
             }
             catch (Exception ex) { UiHelper.ShowError(ex.Message); }
+        }
+
+        private void OnImport()
+        {
+            OpenFileDialog dialog = new OpenFileDialog { Filter = "Excel 文件|*.xlsx;*.xls", Title = "选择供应商档案 Excel" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                DataTable table = ExcelImportExportService.Import(dialog.FileName, ImportColumns);
+                int added = 0, skipped = 0;
+                foreach (DataRow row in table.Rows)
+                {
+                    string name = row["名称"].ToString().Trim();
+                    if (name.Length == 0) { skipped++; continue; }
+                    if (SupplierRepository.NameExists(name, 0)) { skipped++; continue; }
+                    SupplierRepository.Insert(new Supplier
+                    {
+                        Name = name, Enabled = true,
+                        Contact = row["联系人"].ToString().Trim(),
+                        Phone = row["电话"].ToString().Trim(),
+                        Address = row["地址"].ToString().Trim()
+                    });
+                    added++;
+                }
+                OperationLogRepository.Add(AuthService.CurrentUserName, "供应商档案", "导入供应商 " + added + " 条，跳过 " + skipped + " 条");
+                LoadData();
+                UiHelper.ShowInfo("导入完成：新增 " + added + " 条，跳过 " + skipped + " 条（名称重复或名称为空）。");
+            }
+            catch (Exception ex) { UiHelper.ShowError("导入失败：" + ex.Message); }
+        }
+
+        private void OnExport()
+        {
+            SaveFileDialog dialog = new SaveFileDialog { Filter = "Excel 文件|*.xlsx", FileName = "供应商档案_" + DateTime.Now.ToString("yyyyMMdd") + ".xlsx" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            try { ExcelImportExportService.Export((DataTable)dgv.DataSource, dialog.FileName, "供应商档案"); UiHelper.ShowInfo("导出成功。"); }
+            catch (Exception ex) { UiHelper.ShowError("导出失败：" + ex.Message); }
+        }
+
+        private void OnTemplate()
+        {
+            SaveFileDialog dialog = new SaveFileDialog { Filter = "Excel 文件|*.xlsx", FileName = "供应商档案-导入模板.xlsx" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            try { ExcelImportExportService.DownloadTemplate(dialog.FileName, "供应商档案", ImportColumns, ImportSample); UiHelper.ShowInfo("模板已下载。"); }
+            catch (Exception ex) { UiHelper.ShowError("生成模板失败：" + ex.Message); }
         }
     }
 

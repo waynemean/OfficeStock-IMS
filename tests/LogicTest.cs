@@ -68,15 +68,23 @@ internal static class LogicTest
         if (Math.Abs(StockRepository.GetBalance(id) - 27) > 0.0001)
             throw new Exception("PurchaseIn balance error.");
 
+        int personId = PersonRepository.Insert(new Person
+        {
+            Code = "__TEST_PERSON__", Name = "测试领用人", DepartmentId = departmentId, Enabled = true
+        });
+        if (PersonRepository.GetName(personId) != "测试领用人") throw new Exception("Person insert/read failed.");
+
         var items = new List<IssueOutItem>();
         items.Add(new IssueOutItem { ProductId = id, Quantity = 5 });
         AuthService.Login("admin", "admin123");
-        int outId = IssueOutService.Create(departmentId, items, "测试领用人", "logic test issue out");
+        int outId = IssueOutService.Create(departmentId, items, personId, "测试领用人", "logic test issue out");
         if (Math.Abs(StockRepository.GetBalance(id) - 22) > 0.0001)
             throw new Exception("IssueOut should deduct stock once.");
         IssueOut doc = IssueOutService.Get(outId);
         if (doc == null || doc.Items.Count != 1) throw new Exception("IssueOut detail missing.");
         if (doc.Receiver != "测试领用人") throw new Exception("IssueOut receiver not saved: " + doc.Receiver);
+        if (!doc.ReceiverId.HasValue || doc.ReceiverId.Value != personId)
+            throw new Exception("IssueOut receiver id not linked.");
         DataTable issueSearch = IssueOutService.Search("", "", "");
         if (!issueSearch.Columns.Contains("领用人")) throw new Exception("IssueOut search missing receiver column.");
         if (Convert.ToString(issueSearch.Rows[0]["领用人"]) != "测试领用人")
@@ -123,6 +131,7 @@ internal static class LogicTest
             StockRepository.GetBalances("").Columns["当前库存"] == null ||
             StockRepository.GetTransactions("", "", "", "", 10).Columns["商品编码"] == null ||
             DepartmentRepository.Search("").Columns["部门名称"] == null ||
+            PersonRepository.Search("").Columns["姓名"] == null ||
             IssueOutService.Search("", "", "").Columns["领用单号"] == null ||
             StockTakeService.Search("", "", "").Columns["盘点单号"] == null ||
             UserRepository.GetAll().Columns["账号"] == null ||
@@ -139,6 +148,15 @@ internal static class LogicTest
             File.Delete(exportPath);
         }
 
+        string templatePath = Path.Combine(AppSettings.AppDir, "template-test.xlsx");
+        ExcelImportExportService.DownloadTemplate(templatePath, "人员档案",
+            new[] { "工号", "姓名", "所属部门", "电话", "备注" },
+            new[] { "P001", "张三", "行政部", "13800000000", "示例" });
+        DataTable templateRows = ExcelImportExportService.Import(templatePath, "工号", "姓名", "所属部门", "电话", "备注");
+        if (templateRows.Rows.Count != 1 || Convert.ToString(templateRows.Rows[0]["姓名"]) != "张三")
+            throw new Exception("Excel template generate/import roundtrip failed.");
+        File.Delete(templatePath);
+
         TestBackup();
         TestSchema();
     }
@@ -154,7 +172,7 @@ internal static class LogicTest
         object version = DbHelper.ExecuteScalar("SELECT MAX(Version) FROM SchemaVersions");
         if (Convert.ToInt32(version) != AppVersion.DatabaseTargetVersion)
             throw new Exception("Database version mismatch: " + version);
-        string[] tables = { "Products", "StockTransactions", "Suppliers", "Departments", "IssueOuts", "IssueOutItems",
+        string[] tables = { "Products", "StockTransactions", "Suppliers", "Departments", "People", "IssueOuts", "IssueOutItems",
             "StockTakes", "StockTakeItems", "Accounts", "PaymentRecords", "MenuShortcuts", "SchemaVersions" };
         foreach (string table in tables)
         {

@@ -19,12 +19,16 @@ internal static class MigrationTest
 
             DatabaseInitializer.Initialize();
             int v = DbMigrator.Migrate();
-            if (v != 2) throw new Exception("Target version should be 2, got " + v);
+            if (v != 3) throw new Exception("Target version should be 3, got " + v);
 
             object col = DbHelper.ExecuteScalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='IssueOuts'");
             if (Convert.ToInt32(col) != 1) throw new Exception("IssueOuts lost during migration.");
             if (DbHelper.Query("SELECT * FROM IssueOuts").Columns["Receiver"] == null)
                 throw new Exception("Receiver column not added.");
+            if (DbHelper.Query("SELECT * FROM IssueOuts").Columns["ReceiverId"] == null)
+                throw new Exception("ReceiverId column not added.");
+            object people = DbHelper.ExecuteScalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='People'");
+            if (Convert.ToInt32(people) != 1) throw new Exception("People table not created.");
 
             object count = DbHelper.ExecuteScalar("SELECT COUNT(*) FROM IssueOuts WHERE OutNo='OLD001'");
             if (Convert.ToInt32(count) != 1) throw new Exception("Historical issue-out lost during migration.");
@@ -33,7 +37,7 @@ internal static class MigrationTest
                 throw new Exception("Historical receiver should be empty, got: " + receiver);
 
             object backupCount = DbHelper.ExecuteScalar("SELECT COUNT(*) FROM IssueOuts");
-            Console.WriteLine("MIGRATION TEST OK: v1 -> v2, historical data preserved, rows=" + backupCount);
+            Console.WriteLine("MIGRATION TEST OK: v1 -> v3, historical data preserved, rows=" + backupCount);
         }
         catch (Exception ex)
         {

@@ -11,8 +11,13 @@ namespace InventoryManager.Services
     {
         public static int Create(int departmentId, List<IssueOutItem> items, string receiver, string remark)
         {
+            return Create(departmentId, items, 0, receiver, remark);
+        }
+
+        public static int Create(int departmentId, List<IssueOutItem> items, int receiverId, string receiver, string remark)
+        {
             if (departmentId <= 0) throw new InvalidOperationException("请选择领用部门。");
-            if (string.IsNullOrWhiteSpace(receiver)) throw new InvalidOperationException("请填写领用人，便于追溯责任人。");
+            if (string.IsNullOrWhiteSpace(receiver)) throw new InvalidOperationException("请选择领用人，便于追溯责任人。");
             Department dept = DepartmentRepository.Get(departmentId);
             if (dept == null || !dept.Enabled) throw new InvalidOperationException("所选部门不存在或已停用。");
             if (items == null || items.Count == 0) throw new InvalidOperationException("请至少添加一条领用商品。");
@@ -35,6 +40,7 @@ namespace InventoryManager.Services
                 DepartmentId = departmentId,
                 TotalQuantity = total,
                 Receiver = receiver.Trim(),
+                ReceiverId = receiverId > 0 ? receiverId : (int?)null,
                 Remark = remark ?? "",
                 Items = items
             };

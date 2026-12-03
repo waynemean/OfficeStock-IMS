@@ -11,6 +11,7 @@ namespace InventoryManager.Models
         public double TotalQuantity { get; set; }
         public string Operator { get; set; }
         public string Receiver { get; set; }
+        public int? ReceiverId { get; set; }
         public string Remark { get; set; }
         public string CreatedAt { get; set; }
         public List<IssueOutItem> Items { get; set; }

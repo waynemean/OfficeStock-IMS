@@ -45,10 +45,11 @@ namespace InventoryManager.UI
             btnToggle = NewButton("停用/启用", 3); btnToggle.Click += delegate(object s, EventArgs e) { OnToggle(); };
             btnImport = NewButton("导入 Excel", 4); btnImport.Click += delegate(object s, EventArgs e) { OnImport(); };
             btnExport = NewButton("导出 Excel", 5); btnExport.Click += delegate(object s, EventArgs e) { OnExport(); };
+            Button btnTemplate = NewButton("下载模板", 6); btnTemplate.Click += delegate(object s, EventArgs e) { OnTemplate(); };
 
             bar.Controls.Add(label); bar.Controls.Add(txtKeyword); bar.Controls.Add(btnSearch);
             bar.Controls.Add(btnAdd); bar.Controls.Add(btnEdit); bar.Controls.Add(btnToggle);
-            bar.Controls.Add(btnImport); bar.Controls.Add(btnExport);
+            bar.Controls.Add(btnImport); bar.Controls.Add(btnExport); bar.Controls.Add(btnTemplate);
 
             dgv = new DataGridView();
             dgv.Dock = DockStyle.Fill;
@@ -165,6 +166,20 @@ namespace InventoryManager.UI
                 UiHelper.ShowInfo("导出成功：" + dialog.FileName);
             }
             catch (Exception ex) { UiHelper.ShowError("导出失败：" + ex.Message); }
+        }
+
+        private void OnTemplate()
+        {
+            SaveFileDialog dialog = new SaveFileDialog { Filter = "Excel 文件|*.xlsx", FileName = "商品档案-导入模板.xlsx" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                ExcelImportExportService.DownloadTemplate(dialog.FileName, "商品档案",
+                    new[] { "编码", "名称", "规格", "单位", "分类" },
+                    new[] { "P001", "A4复印纸", "70g 500张/包", "包", "办公用品" });
+                UiHelper.ShowInfo("模板已下载。");
+            }
+            catch (Exception ex) { UiHelper.ShowError("生成模板失败：" + ex.Message); }
         }
     }
 

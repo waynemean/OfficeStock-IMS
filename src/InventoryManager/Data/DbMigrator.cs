@@ -66,6 +66,26 @@ namespace InventoryManager.Data
                             "ALTER TABLE IssueOuts ADD COLUMN Receiver TEXT NOT NULL DEFAULT ''");
                     }
                     break;
+                case 3:
+                    // 新增人员档案表，领用单增加领用人关联ID。
+                    DbHelper.ExecuteNonQuery(conn, tran,
+                        "CREATE TABLE IF NOT EXISTS People (" +
+                        "Id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                        "Code TEXT NOT NULL UNIQUE," +
+                        "Name TEXT NOT NULL," +
+                        "DepartmentId INTEGER," +
+                        "Phone TEXT," +
+                        "Remark TEXT," +
+                        "Enabled INTEGER NOT NULL DEFAULT 1," +
+                        "CreatedAt TEXT NOT NULL)");
+                    if (!ColumnExists(conn, tran, "IssueOuts", "ReceiverId"))
+                    {
+                        DbHelper.ExecuteNonQuery(conn, tran,
+                            "ALTER TABLE IssueOuts ADD COLUMN ReceiverId INTEGER");
+                    }
+                    DbHelper.ExecuteNonQuery(conn, tran,
+                        "CREATE INDEX IF NOT EXISTS IX_IssueOuts_Receiver ON IssueOuts(ReceiverId)");
+                    break;
                 default:
                     throw new InvalidOperationException("未知的数据库版本：" + version);
             }
@@ -133,6 +153,7 @@ namespace InventoryManager.Data
             {
                 case 1: return "办公用品库存管理初始结构";
                 case 2: return "领用单增加领用人字段";
+                case 3: return "新增人员档案表，领用单关联领用人";
                 default: return "功能升级";
             }
         }
