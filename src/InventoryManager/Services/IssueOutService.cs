@@ -11,9 +11,9 @@ namespace InventoryManager.Services
     {
         public static int Create(int departmentId, List<IssueOutItem> items, string remark)
         {
-            if (departmentId <= 0) throw new InvalidOperationException("请选择领用科室。");
+            if (departmentId <= 0) throw new InvalidOperationException("请选择领用部门。");
             Department dept = DepartmentRepository.Get(departmentId);
-            if (dept == null || !dept.Enabled) throw new InvalidOperationException("所选科室不存在或已停用。");
+            if (dept == null || !dept.Enabled) throw new InvalidOperationException("所选部门不存在或已停用。");
             if (items == null || items.Count == 0) throw new InvalidOperationException("请至少添加一条领用商品。");
 
             foreach (IssueOutItem item in items)
@@ -37,8 +37,8 @@ namespace InventoryManager.Services
                 Items = items
             };
             int id = IssueOutRepository.Insert(doc, AuthService.CurrentUserName);
-            OperationLogRepository.Add(AuthService.CurrentUserName, "科室领用",
-                "领用单 " + doc.OutNo + "，科室 " + dept.Name + "，共 " + total.ToString("0.##") + " 件商品");
+            OperationLogRepository.Add(AuthService.CurrentUserName, "部门领用",
+                "领用单 " + doc.OutNo + "，部门 " + dept.Name + "，共 " + total.ToString("0.##") + " 件商品");
             return id;
         }
 
@@ -55,7 +55,7 @@ namespace InventoryManager.Services
         public static DataTable GetDepartmentConsumption(string fromDate, string toDate)
         {
             string sql =
-                "SELECT d.Code AS '科室编码',d.Name AS '科室名称',p.Code AS '商品编码',p.Name AS '商品名称'," +
+                "SELECT d.Code AS '部门编码',d.Name AS '部门名称',p.Code AS '商品编码',p.Name AS '商品名称'," +
                 "p.Unit AS '单位',SUM(i.Quantity) AS '领用数量',SUM(i.Quantity*i.UnitCost) AS '领用金额' " +
                 "FROM IssueOutItems i JOIN IssueOuts o ON i.OutId=o.Id " +
                 "JOIN Departments d ON o.DepartmentId=d.Id " +

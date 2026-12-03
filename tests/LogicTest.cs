@@ -116,7 +116,7 @@ internal static class LogicTest
         if (ProductRepository.Search("").Columns["商品编码"] == null ||
             StockRepository.GetBalances("").Columns["当前库存"] == null ||
             StockRepository.GetTransactions("", "", "", "", 10).Columns["商品编码"] == null ||
-            DepartmentRepository.Search("").Columns["科室名称"] == null ||
+            DepartmentRepository.Search("").Columns["部门名称"] == null ||
             IssueOutService.Search("", "", "").Columns["领用单号"] == null ||
             StockTakeService.Search("", "", "").Columns["盘点单号"] == null ||
             UserRepository.GetAll().Columns["账号"] == null ||

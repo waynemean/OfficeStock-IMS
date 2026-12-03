@@ -9,7 +9,7 @@ using InventoryManager.Services;
 
 namespace InventoryManager.UI
 {
-    /// <summary>科室档案管理：新增、编辑、停用启用、删除校验。</summary>
+    /// <summary>部门档案管理：新增、编辑、停用启用、删除校验。</summary>
     public partial class DepartmentManagementForm : Form
     {
         private TextBox txtKeyword;
@@ -17,7 +17,7 @@ namespace InventoryManager.UI
 
         public DepartmentManagementForm()
         {
-            Text = "科室档案";
+            Text = "部门档案";
             BackColor = UiHelper.Background;
             ClientSize = new Size(900, 560);
             BuildUi();
@@ -74,9 +74,9 @@ namespace InventoryManager.UI
             Department dept = new Department { Enabled = true };
             if (isEdit)
             {
-                if (id == 0) { UiHelper.ShowError("请选择科室。"); return; }
+                if (id == 0) { UiHelper.ShowError("请选择部门。"); return; }
                 dept = DepartmentRepository.Get(id);
-                if (dept == null) { UiHelper.ShowError("科室不存在。"); return; }
+                if (dept == null) { UiHelper.ShowError("部门不存在。"); return; }
             }
             DepartmentDialog dialog = new DepartmentDialog(dept, isEdit);
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
@@ -89,8 +89,8 @@ namespace InventoryManager.UI
                 dept.Remark = dialog.Remark;
                 if (isEdit) DepartmentRepository.Update(dept);
                 else DepartmentRepository.Insert(dept);
-                OperationLogRepository.Add(AuthService.CurrentUserName, "科室档案",
-                    (isEdit ? "编辑" : "新增") + "科室 " + dept.Name);
+                OperationLogRepository.Add(AuthService.CurrentUserName, "部门档案",
+                    (isEdit ? "编辑" : "新增") + "部门 " + dept.Name);
                 LoadData();
                 UiHelper.ShowInfo(isEdit ? "更新成功。" : "新增成功。");
             }
@@ -100,10 +100,10 @@ namespace InventoryManager.UI
         private void OnToggle()
         {
             int id = SelectedId();
-            if (id == 0) { UiHelper.ShowError("请选择科室。"); return; }
+            if (id == 0) { UiHelper.ShowError("请选择部门。"); return; }
             Department dept = DepartmentRepository.Get(id);
             if (dept == null) return;
-            if (!UiHelper.Confirm("确定要" + (dept.Enabled ? "停用" : "启用") + "科室「" + dept.Name + "」？")) return;
+            if (!UiHelper.Confirm("确定要" + (dept.Enabled ? "停用" : "启用") + "部门「" + dept.Name + "」？")) return;
             try { DepartmentRepository.SetEnabled(id, !dept.Enabled); LoadData(); }
             catch (Exception ex) { UiHelper.ShowError(ex.Message); }
         }
@@ -111,19 +111,19 @@ namespace InventoryManager.UI
         private void OnDelete()
         {
             int id = SelectedId();
-            if (id == 0) { UiHelper.ShowError("请选择科室。"); return; }
+            if (id == 0) { UiHelper.ShowError("请选择部门。"); return; }
             Department dept = DepartmentRepository.Get(id);
             if (dept == null) return;
             if (DepartmentRepository.IsReferenced(id))
             {
-                UiHelper.ShowError("科室「" + dept.Name + "」已有领用记录，不能删除。\r\n如需停用请使用「停用/启用」。");
+                UiHelper.ShowError("部门「" + dept.Name + "」已有领用记录，不能删除。\r\n如需停用请使用「停用/启用」。");
                 return;
             }
-            if (!UiHelper.Confirm("确定删除科室「" + dept.Name + "」？此操作不可恢复。")) return;
+            if (!UiHelper.Confirm("确定删除部门「" + dept.Name + "」？此操作不可恢复。")) return;
             try
             {
                 DepartmentRepository.Delete(id);
-                OperationLogRepository.Add(AuthService.CurrentUserName, "科室档案", "删除科室 " + dept.Name);
+                OperationLogRepository.Add(AuthService.CurrentUserName, "部门档案", "删除部门 " + dept.Name);
                 LoadData();
                 UiHelper.ShowInfo("删除成功。");
             }
@@ -142,12 +142,12 @@ namespace InventoryManager.UI
 
         public DepartmentDialog(Department dept, bool isEdit)
         {
-            Text = isEdit ? "编辑科室" : "新增科室";
+            Text = isEdit ? "编辑部门" : "新增部门";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(440, 360);
             BackColor = UiHelper.Surface;
-            string[] labels = { "科室编码 *", "科室名称 *", "联系人", "电话", "备注" };
+            string[] labels = { "部门编码 *", "部门名称 *", "联系人", "电话", "备注" };
             TextBox[] inputs = new TextBox[5];
             for (int i = 0; i < labels.Length; i++)
             {
@@ -164,10 +164,10 @@ namespace InventoryManager.UI
             UiHelper.StyleButton(ok, true); UiHelper.StyleButton(cancel, false);
             ok.Click += delegate
             {
-                if (Code.Length == 0) { UiHelper.ShowError("请输入科室编码。"); return; }
-                if (NameValue.Length == 0) { UiHelper.ShowError("请输入科室名称。"); return; }
+                if (Code.Length == 0) { UiHelper.ShowError("请输入部门编码。"); return; }
+                if (NameValue.Length == 0) { UiHelper.ShowError("请输入部门名称。"); return; }
                 if (DepartmentRepository.CodeExists(Code, dept.Id))
-                { UiHelper.ShowError("科室编码已存在。"); return; }
+                { UiHelper.ShowError("部门编码已存在。"); return; }
                 DialogResult = DialogResult.OK; Close();
             };
             cancel.Click += delegate { DialogResult = DialogResult.Cancel; Close(); };

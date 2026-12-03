@@ -10,7 +10,7 @@ using InventoryManager.Services;
 
 namespace InventoryManager.UI
 {
-    /// <summary>科室领用：选择科室与商品，录入领用明细，保存后立即扣减库存。</summary>
+    /// <summary>部门领用：选择部门与商品，录入领用明细，保存后立即扣减库存。</summary>
     public partial class IssueOutForm : Form
     {
         private ComboBox cboDepartment;
@@ -24,7 +24,7 @@ namespace InventoryManager.UI
 
         public IssueOutForm()
         {
-            Text = "科室领用";
+            Text = "部门领用";
             BackColor = UiHelper.Background;
             ClientSize = new Size(980, 660);
             DepartmentRepository.EnsureSeed();
@@ -37,7 +37,7 @@ namespace InventoryManager.UI
         private void BuildUi()
         {
             Panel form = new Panel { Dock = DockStyle.Top, Height = 116, BackColor = UiHelper.Surface, Tag = "card" };
-            form.Controls.Add(new Label { Text = "领用科室", Location = new Point(18, 18), Size = new Size(70, 26), ForeColor = UiHelper.TextMain });
+            form.Controls.Add(new Label { Text = "领用部门", Location = new Point(18, 18), Size = new Size(70, 26), ForeColor = UiHelper.TextMain });
             cboDepartment = new ComboBox { Location = new Point(92, 14), Size = new Size(180, 28), DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Name", ValueMember = "Id" };
             form.Controls.Add(cboDepartment);
 
@@ -169,7 +169,7 @@ namespace InventoryManager.UI
 
         private void OnSubmit()
         {
-            if (cboDepartment.SelectedValue == null) { UiHelper.ShowError("请选择领用科室。"); return; }
+            if (cboDepartment.SelectedValue == null) { UiHelper.ShowError("请选择领用部门。"); return; }
             if (_itemTable.Rows.Count == 0) { UiHelper.ShowError("请至少添加一条领用明细。"); return; }
             int deptId = Convert.ToInt32(cboDepartment.SelectedValue);
             List<IssueOutItem> items = new List<IssueOutItem>();
@@ -200,7 +200,7 @@ namespace InventoryManager.UI
             int id = Convert.ToInt32(((DataTable)dgvHistory.DataSource).Rows[dgvHistory.CurrentRow.Index]["序号"]);
             IssueOut doc = IssueOutService.Get(id);
             if (doc == null) return;
-            string detail = "领用单号：" + doc.OutNo + "\r\n科室：" + doc.DepartmentName +
+            string detail = "领用单号：" + doc.OutNo + "\r\n部门：" + doc.DepartmentName +
                 "\r\n时间：" + doc.CreatedAt + "\r\n备注：" + doc.Remark + "\r\n\r\n明细：\r\n";
             foreach (IssueOutItem item in doc.Items)
                 detail += "· " + item.ProductName + " × " + item.Quantity.ToString("0.##") + " " + item.Unit + "\r\n";

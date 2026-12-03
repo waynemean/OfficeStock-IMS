@@ -61,7 +61,7 @@ namespace InventoryManager.Data
 
         public static DataTable Search(string keyword)
         {
-            string sql = "SELECT Id AS '序号',Code AS '科室编码',Name AS '科室名称',Contact AS '联系人'," +
+            string sql = "SELECT Id AS '序号',Code AS '部门编码',Name AS '部门名称',Contact AS '联系人'," +
                 "Phone AS '电话',Remark AS '备注',CASE WHEN Enabled=1 THEN '启用' ELSE '停用' END AS '状态'," +
                 "CreatedAt AS '创建时间' FROM Departments WHERE 1=1";
             if (!string.IsNullOrWhiteSpace(keyword))
@@ -98,13 +98,13 @@ namespace InventoryManager.Data
             if (count != null && Convert.ToInt32(count) > 0) return;
             string now = Now();
             DbHelper.ExecuteNonQuery(
-                "INSERT INTO Departments(Code,Name,Contact,Phone,Remark,Enabled,CreatedAt) VALUES('D001','行政办公室','','','',1,@t)",
+                "INSERT INTO Departments(Code,Name,Contact,Phone,Remark,Enabled,CreatedAt) VALUES('D001','行政部','','','',1,@t)",
                 DbHelper.P("@t", now));
             DbHelper.ExecuteNonQuery(
-                "INSERT INTO Departments(Code,Name,Contact,Phone,Remark,Enabled,CreatedAt) VALUES('D002','医务科','','','',1,@t)",
+                "INSERT INTO Departments(Code,Name,Contact,Phone,Remark,Enabled,CreatedAt) VALUES('D002','财务部','','','',1,@t)",
                 DbHelper.P("@t", now));
             DbHelper.ExecuteNonQuery(
-                "INSERT INTO Departments(Code,Name,Contact,Phone,Remark,Enabled,CreatedAt) VALUES('D003','护理部','','','',1,@t)",
+                "INSERT INTO Departments(Code,Name,Contact,Phone,Remark,Enabled,CreatedAt) VALUES('D003','后勤部','','','',1,@t)",
                 DbHelper.P("@t", now));
         }
 

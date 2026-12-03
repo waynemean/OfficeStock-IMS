@@ -29,7 +29,7 @@ namespace InventoryManager.UI
             {
                 new[]{ "G", "主页" }, new[]{ "N", "btnDashboard", "数据概览", "1" },
                 new[]{ "G", "采购" }, new[]{ "N", "btnStock", "采购入库" }, new[]{ "N", "btnSuppliers", "供应商档案" },
-                new[]{ "G", "领用" }, new[]{ "N", "btnIssueOut", "科室领用" }, new[]{ "N", "btnDepartments", "科室档案" },
+                new[]{ "G", "领用" }, new[]{ "N", "btnIssueOut", "部门领用" }, new[]{ "N", "btnDepartments", "部门档案" },
                 new[]{ "G", "库存" }, new[]{ "N", "btnQuery", "库存查询" }, new[]{ "N", "btnProducts", "商品档案" }, new[]{ "N", "btnWarning", "库存预警" }, new[]{ "N", "btnStockTake", "库存盘点" },
                 new[]{ "G", "财务" }, new[]{ "N", "btnFinance", "应付账款" },
                 new[]{ "G", "报表" }, new[]{ "N", "btnReports", "统计报表" },

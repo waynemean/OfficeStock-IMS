@@ -28,7 +28,7 @@ namespace InventoryManager.Data
                     {
                         double cost = ProductRepository.GetCost(item.ProductId);
                         double after = StockRepository.StockOut(conn, tran, item.ProductId, item.Quantity,
-                            operatorName, "科室领用 " + outDoc.OutNo, outDoc.DepartmentId, outDoc.OutNo);
+                            operatorName, "部门领用 " + outDoc.OutNo, outDoc.DepartmentId, outDoc.OutNo);
                         DbHelper.ExecuteNonQuery(conn, tran,
                             "INSERT INTO IssueOutItems(OutId,ProductId,Quantity,UnitCost) VALUES(@oid,@pid,@qty,@cost)",
                             DbHelper.P("@oid", id), DbHelper.P("@pid", item.ProductId),
@@ -89,7 +89,7 @@ namespace InventoryManager.Data
 
         public static DataTable Search(string keyword, string fromDate, string toDate)
         {
-            string sql = "SELECT o.Id AS '序号',o.OutNo AS '领用单号',d.Name AS '领用科室'," +
+            string sql = "SELECT o.Id AS '序号',o.OutNo AS '领用单号',d.Name AS '领用部门'," +
                 "o.TotalQuantity AS '数量合计',o.Operator AS '操作人',o.Remark AS '备注',o.CreatedAt AS '时间' " +
                 "FROM IssueOuts o LEFT JOIN Departments d ON o.DepartmentId=d.Id WHERE 1=1";
             List<SQLiteParameter> ps = new List<SQLiteParameter>();

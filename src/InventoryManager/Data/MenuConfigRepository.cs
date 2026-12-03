@@ -48,7 +48,7 @@ namespace InventoryManager.Data
         public static void ResetDefault()
         {
             string[] keys = { "purchase_in", "issue_out", "stock_query", "stock_warning", "stock_take", "payable", "supplier_reconcile", "dept_consume", "products", "departments", "suppliers", "menu" };
-            string[] titles = { "采购入库", "科室领用", "库存查询", "库存预警", "库存盘点", "应付账款", "供应商对账", "科室消耗", "商品档案", "科室档案", "供应商档案", "菜单自定义" };
+            string[] titles = { "采购入库", "部门领用", "库存查询", "库存预警", "库存盘点", "应付账款", "供应商对账", "部门消耗", "商品档案", "部门档案", "供应商档案", "菜单自定义" };
             using (System.Data.SQLite.SQLiteConnection conn = DbHelper.CreateConnection())
             using (System.Data.SQLite.SQLiteTransaction tran = conn.BeginTransaction())
             {

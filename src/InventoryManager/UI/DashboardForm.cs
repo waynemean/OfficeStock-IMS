@@ -10,7 +10,7 @@ using InventoryManager.Services;
 namespace InventoryManager.UI
 {
     /// <summary>
-    /// 主页数据视图：KPI 卡片、科室领用趋势图、快捷入口宫格、公告与新手引导。
+    /// 主页数据视图：KPI 卡片、部门领用趋势图、快捷入口宫格、公告与新手引导。
     /// </summary>
     public partial class DashboardForm : Form
     {
@@ -51,7 +51,7 @@ namespace InventoryManager.UI
             kpiPanel = new FlowLayoutPanel { Location = new Point(20, 92), Size = new Size(950, 110), FlowDirection = FlowDirection.LeftToRight, WrapContents = true };
 
             chartPanel = new Panel { Location = new Point(20, 216), Size = new Size(600, 250), BackColor = UiHelper.Surface, Tag = "card" };
-            Label chartTitle = new Label { Text = "科室领用趋势（近7天）", Dock = DockStyle.Top, Height = 32,
+            Label chartTitle = new Label { Text = "部门领用趋势（近7天）", Dock = DockStyle.Top, Height = 32,
                 Font = new Font("微软雅黑", 12, FontStyle.Bold), ForeColor = UiHelper.Primary, Padding = new Padding(12, 6, 0, 0) };
             chartPanel.Controls.Add(chartTitle);
             chartPanel.Paint += ChartPaint;
@@ -85,9 +85,9 @@ namespace InventoryManager.UI
             return "① 商品档案：先建商品资料与成本价、预警值\n" +
                    "② 供应商档案：维护采购来源供应商\n" +
                    "③ 采购入库：选择供应商录入入库单，形成应付账款\n" +
-                   "④ 科室领用：选择科室领用办公用品，自动扣减库存\n" +
+                   "④ 部门领用：选择部门领用办公用品，自动扣减库存\n" +
                    "⑤ 库存盘点：录入实盘数，按盈亏调整库存\n" +
-                   "⑥ 报表与财务：查看科室消耗、库存台账与应付账款\n\n" +
+                   "⑥ 报表与财务：查看部门消耗、库存台账与应付账款\n\n" +
                    "常见问题见左侧「设置 → 帮助中心」。";
         }
 
@@ -111,7 +111,7 @@ namespace InventoryManager.UI
             AddKpi("今日领用", todayIssue.ToString("0.##") + " 件", UiHelper.Accent);
             AddKpi("本月领用", monthIssue.ToString("0.##") + " 件", UiHelper.Success);
             AddKpi("应付余额", "¥" + payable.ToString("0.##"), UiHelper.Danger);
-            AddKpi("科室数量", row.Table.Columns.Contains("科室数量") ? row["科室数量"].ToString() : "0", UiHelper.Warning);
+            AddKpi("部门数量", row.Table.Columns.Contains("部门数量") ? row["部门数量"].ToString() : "0", UiHelper.Warning);
             AddKpi("商品种类", row["商品种类"].ToString(), UiHelper.Primary);
             AddKpi("库存总量", Convert.ToDouble(row["库存总量"]).ToString("0.##"), UiHelper.Secondary);
             AddKpi("低库存预警", row.Table.Columns.Contains("低库存种类") ? row["低库存种类"].ToString() : "0", UiHelper.Danger);

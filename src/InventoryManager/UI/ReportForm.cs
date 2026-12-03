@@ -65,7 +65,7 @@ namespace InventoryManager.UI
             TabPage page1 = new TabPage("库存台账");
             TabPage page2 = new TabPage("出入库流水");
             TabPage page3 = new TabPage("期间汇总");
-            TabPage page4 = new TabPage("科室消耗");
+            TabPage page4 = new TabPage("部门消耗");
             dgvLedger = NewGrid(); dgvFlow = NewGrid(); dgvSummary = NewGrid(); dgvDeptConsume = NewGrid();
             page1.Controls.Add(dgvLedger); page2.Controls.Add(dgvFlow); page3.Controls.Add(dgvSummary); page4.Controls.Add(dgvDeptConsume);
             tabs.TabPages.Add(page1); tabs.TabPages.Add(page2); tabs.TabPages.Add(page3); tabs.TabPages.Add(page4);
@@ -105,7 +105,7 @@ namespace InventoryManager.UI
                 case 0: grid = dgvLedger; name = "库存台账"; break;
                 case 1: grid = dgvFlow; name = "出入库流水"; break;
                 case 2: grid = dgvSummary; name = "期间汇总"; break;
-                default: grid = dgvDeptConsume; name = "科室消耗"; break;
+                default: grid = dgvDeptConsume; name = "部门消耗"; break;
             }
             DataTable table = grid.DataSource as DataTable;
             if (table == null) { UiHelper.ShowError("没有可导出的数据。"); return; }

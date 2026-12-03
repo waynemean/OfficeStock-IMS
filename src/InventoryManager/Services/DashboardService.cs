@@ -8,7 +8,7 @@ namespace InventoryManager.Services
 {
     public static class DashboardService
     {
-        /// <summary>近 N 天科室领用数量趋势。</summary>
+        /// <summary>近 N 天部门领用数量趋势。</summary>
         public static DataTable GetTrend(int days)
         {
             if (days <= 0) days = 7;
@@ -40,7 +40,7 @@ namespace InventoryManager.Services
                 "(SELECT COALESCE(SUM(Quantity),0) FROM InventoryBalances) AS 库存总量," +
                 "(SELECT COUNT(*) FROM Products p LEFT JOIN InventoryBalances b ON b.ProductId=p.Id " +
                 " WHERE p.Enabled=1 AND IFNULL(b.Quantity,0)<=p.WarningStock) AS 低库存种类," +
-                "(SELECT COUNT(*) FROM Departments WHERE Enabled=1) AS 科室数量";
+                "(SELECT COUNT(*) FROM Departments WHERE Enabled=1) AS 部门数量";
             return DbHelper.Query(sql, DbHelper.P("@t", today), DbHelper.P("@m", month + " 00:00:00"));
         }
 
